@@ -1,0 +1,32 @@
+name: Vendor branch inventory
+on:
+  push:
+    paths: ['device/sweet.lock.json', '.github/workflows/vendor.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check public vendor refs without fetching proprietary binaries
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, re
+          spec=json.load(open("device/sweet.lock.json"))
+          for item in spec["unverifiedVendor"]:
+              name=item['repository']
+              assert re.fullmatch('NoPrincessHere/[a-zA-Z0-9_-]+',name)
+              url='https://gitlab.com/'+name+'.git'
+              p=subprocess.run(['git','ls-remote','--heads',url,'refs/heads/seventeen-qpr2'],capture_output=True,text=True,timeout=45)
+              if p.returncode or not p.stdout.strip():
+                  print('BLOCKED', name, p.returncode, p.stderr[:160])
+              else:
+                  print('PUBLIC_REF', name, p.stdout.split()[0])
+          PY

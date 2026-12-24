@@ -32,4 +32,20 @@ jobs:
           gradle-version: '8.9'
       - name: Build Kotlin, AIDL and JNI and run unit tests
         working-directory: android
-        run: gradle --no-daemon --console=plain :app:assembleDebug :app:testDebugUnitTest
+        run: gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
+      - name: Inspect packaged native libraries
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          for variant,filename in [('debug','app-debug'),('release','app-release-unsigned')]:
+              with ZipFile(f'android/app/build/outputs/apk/{variant}/{filename}.apk') as apk:
+                  for name in ['classes.dex','AndroidManifest.xml','lib/arm64-v8a/libaura.so','lib/x86_64/libaura.so']:
+                      assert apk.getinfo(name).file_size > 0, name
+                  assert apk.testzip() is None
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-preview-apks
+          path: android/app/build/outputs/apk/**/*.apk
+          retention-days: 7
+          if-no-files-found: error

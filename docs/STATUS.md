@@ -47,3 +47,5 @@ System-facing entry through ACTION_ASSIST and Quick Settings. Locked entry requi
 
 ## 0.9 kernel inputs
 See device/sweet.lock.json. The source branch uses sweet_defconfig, arm64 and non-A/B updates. The board declares vendor patch level 2023-11-01. Verify actual security backports. Review lpm_levels.sleep_disabled=1 against runtime idle traces before changing anything. Four GitLab vendor dependencies remain unverified. No device firmware selected, no vendor approval, no kernel or boot image released.
+
+Kernel configuration generated on [CI](https://github.com/legendxdevil/AURA-OS/actions/runs/51573221236). This validates selected config flags only. Vendor inventory job reports reachability independently of release readiness. Never interpret inventory success as authorization or binary validation.
