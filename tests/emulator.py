@@ -13,6 +13,7 @@ def adb(*args):
 def find(label):
     deadline=time.monotonic()+55
     last=[]
+    scrolled=False
     while time.monotonic() < deadline:
         time.sleep(1)
         adb('shell','uiautomator','dump','/sdcard/aura.xml')
@@ -23,6 +24,9 @@ def find(label):
             if value: last.append(value[:70])
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
                 return node.get('bounds')
+        if not scrolled and label in ('Memory','Share prompt') and 'Ask AURA' in last:
+            adb('shell','input','swipe','550','1080','550','730','450')
+            scrolled=True
     raise AssertionError((label,last))
 def tap(label):
     l,t,r,b=map(int,re.findall(r'\d+', find(label)))

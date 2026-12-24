@@ -267,7 +267,8 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
         }
         if (challengeEnabled) Text("Checks spoken words only. Anyone who sees the code can say it.",
             style = MaterialTheme.typography.bodySmall)
-        Button({ ask(text) }, enabled = ready && text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        Button({ focus.clearFocus(); ask(text) }, enabled = ready && text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ask))
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
