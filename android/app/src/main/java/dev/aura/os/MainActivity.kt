@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
+    private val vault by lazy { LocalVault(applicationContext) }
+    private var memoryVisible by mutableStateOf(false)
     private var draft by mutableStateOf("")
     private var listening by mutableStateOf(false)
     private var language by mutableStateOf("en-IN")
@@ -58,6 +60,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        memoryVisible = false
+        answer = ""
+        generation++
+        busy = false
         dictation.stop()
         if (listening) answer = ""
         listening = false
@@ -136,12 +142,16 @@ class MainActivity : ComponentActivity() {
         busy = true
         answer = ""
         worker.execute {
-            val result = try {
+            val lookup = MemoryRule.lookup(text)
+            val result = if (lookup != null) {
+                try { vault.read()[lookup] ?: "No saved entry for that label." }
+                catch (_: Exception) { "Private memory unavailable." }
+            } else try {
                 OfflineIntent.reads(text).joinToString("\n") { api.read(it) ?: getString(R.string.unavailable) }
             }
                 catch (_: RemoteException) { getString(R.string.unavailable) }
                 catch (_: SecurityException) { getString(R.string.unavailable) }
-            val hint = if (result == getString(R.string.unsupported)) OfflineIntent.suggest(text) else null
+            val hint = if (lookup == null && result == getString(R.string.unsupported)) OfflineIntent.suggest(text) else null
             runOnUiThread {
                 if (token == generation) {
                     suggestion = if (text == draft) hint else null
@@ -163,7 +173,8 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     DevicePanel(reader != null && !busy && !listening, busy, answer, suggestion,
                         ::ask, choices, ::request, draft, { draft = it; suggestion = null },
-                        listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                        { answer = ""; memoryVisible = true }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                    if (memoryVisible) MemoryPanel(vault) { memoryVisible = false }
                     pending?.let { item ->
                         AlertDialog(onDismissRequest = { pending = null },
                             title = { Text("Open " + item.label() + "?") },
@@ -182,7 +193,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit,
-    text: String, edit: (String) -> Unit, listening: Boolean, toggle: () -> Unit,
+    text: String, edit: (String) -> Unit, memory: () -> Unit, listening: Boolean, toggle: () -> Unit,
     language: String, changeLanguage: () -> Unit) {
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -214,6 +225,7 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
         if (suggestion != null && !listening) {
             OutlinedButton({ ask(suggestion) }, enabled = ready) { Text("Did you mean: " + suggestion + "?") }
         }
+        OutlinedButton(memory, enabled = !busy && !listening) { Text("Memory") }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
             OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,
