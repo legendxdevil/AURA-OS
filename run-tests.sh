@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -Icore core/policy.cpp tests/test.cpp -o "$tmp/test"
+"$tmp/test"
+python3 -B tests/preflight_test.py

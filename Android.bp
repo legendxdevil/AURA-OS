@@ -1,0 +1,14 @@
+cc_library_static {
+    name: "libaura_policy",
+    host_supported: true,
+    srcs: ["core/policy.cpp"],
+    export_include_dirs: ["core"],
+    cpp_std: "c++17",
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+cc_binary_host {
+    name: "aura_policy_test",
+    srcs: ["tests/test.cpp"],
+    static_libs: ["libaura_policy"],
+    cpp_std: "c++17",
+}

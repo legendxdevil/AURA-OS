@@ -1,0 +1,19 @@
+# AURA engineering status
+
+## Product decisions
+- Build a PixelOS-based ROM for a separate test phone. The personal locked Redmi is out of scope. The sweet profile is provisional.
+- No root, integrity overrides or cloud activity by default.
+- Use Android Material Design 3 for AURA surfaces. Use Jetpack Compose Material 3 for new app screens where supported by the target branch. Keep SystemUI changes compatible with the existing framework.
+- Measure startup, frame timing and peak memory on target hardware before claiming performance improvements.
+
+## Working today
+Host C++ policy and Python checkout inventory. Run sh run-tests.sh from the root. CI uses the same command. It only checks simulated inputs and fixtures. No device, secrets, ROM build or model downloads are required.
+
+## Next change
+Implement a read-only time and battery adapter. Bind caller and lock state to Android sources. Show only the requested result in a Material 3 surface. Include disabled microphone, locked, unavailable and permission-revoked states. Test state changes before committing any side effect.
+
+## Still open
+Identify the external target and pin compatible device, kernel and vendor revisions. Audit source and binaries before integration. Validate Soong, camera, offline voice, standby consumption and signed updates separately.
+
+## Update discipline
+When a change lands, record what ran, the outcome and the next unresolved dependency. Keep checkpoints short. Do not commit personal recordings, credentials, private keys or generated ROM images.
