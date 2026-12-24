@@ -24,6 +24,20 @@ import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
+    private val actions by lazy { DeviceActions(this) }
+    private var choices by mutableStateOf<Map<Capability, Availability>>(emptyMap())
+    private var pending by mutableStateOf<Capability?>(null)
+
+    override fun onResume() {
+        super.onResume()
+        choices = Capability.entries.associateWith { actions.availability(it) }
+    }
+
+    private fun request(c: Capability) {
+        if (actions.availability(c).usable) pending = c
+        else answer = getString(R.string.unavailable)
+    }
+
     private var reader by mutableStateOf<IAuraReader?>(null)
     private var answer by mutableStateOf("")
     private var busy by mutableStateOf(false)
@@ -59,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         if (bound) unbindService(connection)
+        pending = null
         bound = false
         reset("")
         super.onStop()
@@ -70,6 +85,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ask(text: String) {
+        Capabilities.match(text)?.let { request(it); return }
         val api = reader ?: return
         if (busy) return
         val token = generation
@@ -96,7 +112,17 @@ class MainActivity : ComponentActivity() {
                 else dynamicLightColorScheme(this@MainActivity)
             MaterialTheme(colorScheme = colors) {
                 Surface(Modifier.fillMaxSize()) {
-                    DevicePanel(reader != null && !busy, busy, answer, ::ask)
+                    DevicePanel(reader != null && !busy, busy, answer, ::ask, choices, ::request)
+                    pending?.let { item ->
+                        AlertDialog(onDismissRequest = { pending = null },
+                            title = { Text("Open " + item.label() + "?") },
+                            text = { Text("AURA will open this screen. You control any changes.") },
+                            confirmButton = { TextButton(onClick = {
+                                pending = null
+                                if (!actions.open(item)) answer = getString(R.string.unavailable)
+                            }) { Text("Open") } },
+                            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } })
+                    }
                 }
             }
         }
@@ -104,7 +130,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, ask: (String) -> Unit) {
+private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -129,6 +155,22 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, ask: (Str
                 Text(result, Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
             }
         }
+        Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
+        choices.forEach { (item, state) ->
+            OutlinedButton({ request(item) }, enabled = state.usable && !busy,
+                modifier = Modifier.fillMaxWidth()) {
+                Text(item.label() + if (state.usable) "" else " (unavailable)")
+            }
+        }
         Text(stringResource(R.string.mic_off), style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun Capability.label() = when (this) {
+    Capability.DISPLAY -> "Display settings"
+    Capability.BATTERY -> "Battery saver"
+    Capability.WIFI -> "Wi-Fi settings"
+    Capability.BLUETOOTH -> "Bluetooth settings"
+    Capability.CAMERA -> "Camera"
+    Capability.PLAY_STORE -> "Play Store"
 }

@@ -20,3 +20,6 @@ Identify the external target and pin compatible device, kernel and vendor revisi
 
 ## Update discipline
 When a change lands, record what ran, the outcome and the next unresolved dependency. Keep checkpoints short. Do not commit personal recordings, credentials, private keys or generated ROM images.
+
+## 0.3
+The v0.2 build passed after aligning Java and Kotlin on 17. Added runtime feature and handler checks, six user-confirmed shortcuts and an optional Quick Settings launcher tile. No setting is changed by the shortcut. Physical-device tests remain outstanding.
