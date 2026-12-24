@@ -35,3 +35,6 @@ The 0.3 debug build and automated checks passed. Added an offline, character-tri
 
 ## 0.5
 External test model confirmed as Redmi Note 10 Pro. Region and model number unknown. Tap-to-talk uses Android on-device speech when available with typed fallback. Confirm by tapping after reviewing text. No user audio saved by AURA, no automatic voice actions, no speaker verification and no wake word. Test these on target hardware before enabling any always-on mode.
+
+## 0.6
+Voice sessions use a maximum of 12 seconds, reduced to 6 during Battery Saver, moderate heat or low charge. Severe heat stops listening. A 5% or lower unplugged battery permits typing only. Thresholds are design choices. Energy savings have not been measured.

@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
             VoiceGate.READY -> {
                 suggestion = null
                 listening = true
-                answer = "Listening on device..."
+                answer = "Listening on device · " + dictation.budget().description
                 dictation.start(language)
             }
         }

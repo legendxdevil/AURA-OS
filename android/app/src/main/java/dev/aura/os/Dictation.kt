@@ -28,15 +28,39 @@ class Dictation(private val host: Activity, private val output: (String?, String
         session.cancel()
         val old = current
         current = null
+        if (watching) {
+            watching = false
+            host.getSystemService(android.os.PowerManager::class.java)?.removeThermalStatusListener(heat)
+        }
         old?.destroy()
+    }
+    fun budget(): PowerBudget {
+        val pm = host.getSystemService(android.os.PowerManager::class.java)
+        val bm = host.getSystemService(android.os.BatteryManager::class.java)
+        val raw = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return PowerBudget.choose(pm?.isPowerSaveMode != false, ReaderPolicy.capacity(raw),
+            pm?.currentThermalStatus ?: -1, bm?.isCharging == true)
+    }
+    private var watching = false
+    private val heat = android.os.PowerManager.OnThermalStatusChangedListener { level ->
+        if (level >= android.os.PowerManager.THERMAL_STATUS_SEVERE && current != null) {
+            stop()
+            output(null, "Phone is warm. Type instead.")
+        }
     }
     fun start(language: String) {
         stop()
         if (gate() != VoiceGate.READY) return output(null, "Voice unavailable")
+        val mode = budget()
+        if (mode == PowerBudget.TYPE_ONLY) return output(null, mode.description)
         val token = session.begin()
         try {
             val engine = SpeechRecognizer.createOnDeviceSpeechRecognizer(host)
             current = engine
+            host.getSystemService(android.os.PowerManager::class.java)?.let {
+                it.addThermalStatusListener(host.mainExecutor, heat)
+                watching = true
+            }
             fun finish(text: String?, message: String) {
                 if (current !== engine) return
                 val accepted = if (gate() == VoiceGate.READY) session.accept(token, text) else null
@@ -65,7 +89,7 @@ class Dictation(private val host: Activity, private val output: (String?, String
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
-            timer.postDelayed({ finish(null, "Listening timed out.") }, 12000L)
+            timer.postDelayed({ finish(null, "Listening timed out.") }, mode.listeningMs)
             engine.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
