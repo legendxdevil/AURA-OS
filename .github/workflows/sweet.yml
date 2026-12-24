@@ -1,7 +1,7 @@
 name: Redmi kernel config
 on:
   push:
-    paths: ['device/**', 'tools/check_sweet.py', '.github/workflows/sweet.yml']
+    paths: ['device/**', 'tools/check_sweet.py', 'tools/stage_rom.py', '.github/workflows/sweet.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +35,9 @@ jobs:
         run: |
           make -C upstream/kernel/xiaomi/sm6150 ARCH=arm64 O="$RUNNER_TEMP/config" sweet_defconfig
           python3 tools/check_sweet.py upstream "$RUNNER_TEMP/config/.config"
+      - name: Check product staging against the exact upstream file
+        run: |
+          python3 tools/stage_rom.py upstream/device/xiaomi/sweet/custom_sweet.mk "$RUNNER_TEMP/stage"
+          grep -q 'PRODUCT_NAME := aura_sweet' "$RUNNER_TEMP/stage/vendor/aura/aura_sweet.mk"
+          if grep -E 'BuildFingerprint|BuildDesc' "$RUNNER_TEMP/stage/vendor/aura/aura_sweet.mk"; then exit 1; fi
+          git -C upstream/device/xiaomi/sweet diff --exit-code

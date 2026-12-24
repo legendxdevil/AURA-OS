@@ -7,7 +7,8 @@
       "commit": "f678ef4c801099f88b1726a9daeaafc0d8d8bd33",
       "blobs": {
         "BoardConfig.mk": "96ce9a3d7e985cab1f19bcdabe522da4c752c46f",
-        "custom.dependencies": "cf5fe281910b60f62fca185efae550421fed339c"
+        "custom.dependencies": "cf5fe281910b60f62fca185efae550421fed339c",
+        "custom_sweet.mk": "e328116d0f0cf9980da6456902230a1b0058667a"
       }
     },
     {
@@ -35,22 +36,26 @@
     {
       "remote": "gitlab",
       "repository": "NoPrincessHere/proprietary_vendor_oneplus_dolby",
-      "target_path": "vendor/oneplus/dolby"
+      "target_path": "vendor/oneplus/dolby",
+      "commit": "bd1447d64f32b1628db3785694b925baa66aab37"
     },
     {
       "remote": "gitlab",
       "repository": "NoPrincessHere/proprietary_vendor_miuicamera-sweet",
-      "target_path": "vendor/miuicamera-sweet"
+      "target_path": "vendor/miuicamera-sweet",
+      "commit": "94fdd5f06e3ecde91e681cc3676267abcca6142d"
     },
     {
       "remote": "gitlab",
       "repository": "NoPrincessHere/proprietary_vendor_xiaomi_sweet",
-      "target_path": "vendor/xiaomi/sweet"
+      "target_path": "vendor/xiaomi/sweet",
+      "commit": "0f0951d67646b5db959ec9bfef5b0e9239e3a84a"
     },
     {
       "remote": "gitlab",
       "repository": "NoPrincessHere/proprietary_vendor_xiaomi_sm6150-common",
-      "target_path": "vendor/xiaomi/sm6150-common"
+      "target_path": "vendor/xiaomi/sm6150-common",
+      "commit": "b4c01b90e70a1547f19595f6f890cb169d5c4df5"
     }
   ]
 }

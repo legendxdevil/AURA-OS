@@ -20,13 +20,17 @@ jobs:
           python3 - <<'PY'
           import json, subprocess, re
           spec=json.load(open("device/sweet.lock.json"))
+          unresolved=[]
           for item in spec["unverifiedVendor"]:
               name=item['repository']
               assert re.fullmatch('NoPrincessHere/[a-zA-Z0-9_-]+',name)
               url='https://gitlab.com/'+name+'.git'
               p=subprocess.run(['git','ls-remote','--heads',url,'refs/heads/seventeen-qpr2'],capture_output=True,text=True,timeout=45)
               if p.returncode or not p.stdout.strip():
+                  unresolved.append(name)
                   print('BLOCKED', name, p.returncode, p.stderr[:160])
               else:
+                  if p.stdout.split()[0]!=item['commit']: unresolved.append(name)
                   print('PUBLIC_REF', name, p.stdout.split()[0])
+          if unresolved: raise SystemExit('Review vendor refs: '+str(unresolved))
           PY

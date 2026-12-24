@@ -8,3 +8,4 @@ trap 'rm -rf "$tmp"' EXIT
 python3 -B tests/preflight_test.py
 
 python3 -B training/check.py
+python3 -B tests/stage_test.py
