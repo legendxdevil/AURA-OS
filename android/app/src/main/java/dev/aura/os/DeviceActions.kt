@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.UserManager
-import android.provider.MediaStore
 import android.provider.Settings
 
 class DeviceActions(private val host: Activity) {
@@ -16,7 +15,7 @@ class DeviceActions(private val host: Activity) {
         Capability.BATTERY -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
         Capability.WIFI -> Intent(Settings.ACTION_WIFI_SETTINGS)
         Capability.BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-        Capability.CAMERA -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        Capability.CAMERA -> Intent(host, CameraActivity::class.java)
         Capability.PLAY_STORE -> pm.getLaunchIntentForPackage("com.android.vending")
     }
     fun availability(c: Capability): Availability {

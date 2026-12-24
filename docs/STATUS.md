@@ -38,3 +38,6 @@ External test model confirmed as Redmi Note 10 Pro. Region and model number unkn
 
 ## 0.6
 Voice sessions use a maximum of 12 seconds, reduced to 6 during Battery Saver, moderate heat or low charge. Severe heat stops listening. A 5% or lower unplugged battery permits typing only. Thresholds are design choices. Energy savings have not been measured.
+
+## 0.7
+CameraX preview with explicit shutter, optional flash, lens switch and timer. Check lock, permission and resumed state at capture. Hardware and media saving remain unverified. Other native app integrations remain open.

@@ -15,14 +15,17 @@ android {
         applicationId = "dev.aura.os"
         minSdk = 31
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6-dev"
+        versionCode = 7
+        versionName = "0.7-dev"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { compose = true; aidl = true }
     externalNativeBuild { cmake { path = file("CMakeLists.txt"); version = "3.22.1" } }
 }
 dependencies {
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
     testImplementation("junit:junit:4.13.2")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
