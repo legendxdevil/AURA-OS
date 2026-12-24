@@ -18,11 +18,11 @@ class AuraService : Service() {
 
     private val endpoint = object : IAuraReader.Stub() {
         override fun read(phrase: String?): String {
-            if (Binder.getCallingUid() != Process.myUid()) throw SecurityException("Caller denied")
-            if (phrase.isNullOrBlank() || phrase.length > 256) return getString(R.string.unsupported)
+            if (!ReaderPolicy.sameCaller(Binder.getCallingUid(), Process.myUid())) throw SecurityException("Caller denied")
+            if (phrase == null || !ReaderPolicy.valid(phrase)) return getString(R.string.unsupported)
             val users = getSystemService(UserManager::class.java)
             val guard = getSystemService(KeyguardManager::class.java)
-            if (users?.isUserUnlocked != true || guard?.isDeviceLocked != false)
+            if (users == null || guard == null || !ReaderPolicy.readable(users.isUserUnlocked, guard.isDeviceLocked))
                 return getString(R.string.locked)
             if (!nativeReady) return getString(R.string.unavailable)
             val result = when (authorize(phrase, users.isUserUnlocked, guard.isDeviceLocked)) {
@@ -31,12 +31,12 @@ class AuraService : Service() {
                 2 -> {
                     val level = getSystemService(BatteryManager::class.java)
                         ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                    if (level != null && level in 0..100) getString(R.string.battery_result, level)
+                    if (ReaderPolicy.capacity(level) != null) getString(R.string.battery_result, level)
                     else getString(R.string.unavailable)
                 }
                 else -> getString(R.string.unsupported)
             }
-            return if (guard.isDeviceLocked) getString(R.string.locked) else result
+            return if (!ReaderPolicy.readable(users.isUserUnlocked, guard.isDeviceLocked)) getString(R.string.locked) else result
         }
     }
 

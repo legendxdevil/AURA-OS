@@ -4,7 +4,7 @@ permissions:
   contents: read
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -17,6 +17,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Check Java to C++ read-only contract
+        run: |
+          g++ -std=c++17 -Wall -Werror -shared -fPIC -Icore -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" core/policy.cpp android/app/bridge.cpp -o "$RUNNER_TEMP/libaura.so"
+          javac -d "$RUNNER_TEMP" tests/jni/dev/aura/os/AuraService.java
+          java -cp "$RUNNER_TEMP" dev.aura.os.AuraService "$RUNNER_TEMP/libaura.so"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
