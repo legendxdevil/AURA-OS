@@ -1,0 +1,36 @@
+name: Platform source audit
+on:
+  push:
+    paths: ['tools/restore_platform.py', '.github/workflows/platform-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test removal of upstream overrides without changing upstream checkouts
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          python3 -u tools/restore_platform.py "$RUNNER_TEMP/review"
+          python3 - <<'PY'
+          import json, os, pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'review'
+          data=json.loads((root/'report.json').read_text())
+          assert len(set(p['path'] for p in data['projects']))==7
+          assert all(p['changed_files'] and len(p['clean_candidate_tree'])==40 for p in data['projects'])
+          assert len(list(root.glob('*.patch')))==7
+          assert data['release_approved'] is False
+          print('Seven isolated source candidates verified. Full build and binary review pending.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-review-metadata
+          path: ${{ runner.temp }}/review/report.json
+          if-no-files-found: error
+          retention-days: 14
