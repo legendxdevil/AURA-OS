@@ -44,3 +44,6 @@ CameraX preview with explicit shutter, optional flash, lens switch and timer. Ch
 
 ## 0.8
 System-facing entry through ACTION_ASSIST and Quick Settings. Locked entry requires Android keyguard dismissal. Actual routing and availability depend on PixelOS configuration. No SystemUI replacement or hotword service yet.
+
+## 0.9 kernel inputs
+See device/sweet.lock.json. The source branch uses sweet_defconfig, arm64 and non-A/B updates. The board declares vendor patch level 2023-11-01. Verify actual security backports. Review lpm_levels.sleep_disabled=1 against runtime idle traces before changing anything. Four GitLab vendor dependencies remain unverified. No device firmware selected, no vendor approval, no kernel or boot image released.

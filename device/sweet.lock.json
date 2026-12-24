@@ -1,0 +1,56 @@
+{
+  "branch": "seventeen-qpr2",
+  "sources": [
+    {
+      "repo": "PixelOS-Devices/android_device_xiaomi_sweet",
+      "path": "device/xiaomi/sweet",
+      "commit": "f678ef4c801099f88b1726a9daeaafc0d8d8bd33",
+      "blobs": {
+        "BoardConfig.mk": "96ce9a3d7e985cab1f19bcdabe522da4c752c46f",
+        "custom.dependencies": "cf5fe281910b60f62fca185efae550421fed339c"
+      }
+    },
+    {
+      "repo": "PixelOS-Devices/android_device_xiaomi_sm6150-common",
+      "path": "device/xiaomi/sm6150-common",
+      "commit": "865c1399d2de008452952d7a0dafe91d3b093b48",
+      "blobs": {
+        "BoardConfigCommon.mk": "f97966cf2da20aef65d0bae8649268a8fae2b119",
+        "custom.dependencies": "18f8df41e7bf9d771d5fe6dae57583f7e10723d2"
+      }
+    },
+    {
+      "repo": "PixelOS-Devices/android_kernel_xiaomi_sm6150",
+      "path": "kernel/xiaomi/sm6150",
+      "commit": "b4101cc19e3b8d9a41d923d1366aa8beb8f60de0",
+      "blobs": {
+        "Makefile": "f4eb98a5e3bcece140862659c071cb63db4cf227",
+        "arch/arm64/configs/sweet_defconfig": "772c643970e41e94975ca24be47b5bbe1fe2a803"
+      }
+    }
+  ],
+  "manifest": "9a1763be2da6f2763fefac2f0d6e9d381bedbcb8",
+  "xiaomiHardware": "e71c78a33295d327a41f4ea391a207926591b26d",
+  "unverifiedVendor": [
+    {
+      "remote": "gitlab",
+      "repository": "NoPrincessHere/proprietary_vendor_oneplus_dolby",
+      "target_path": "vendor/oneplus/dolby"
+    },
+    {
+      "remote": "gitlab",
+      "repository": "NoPrincessHere/proprietary_vendor_miuicamera-sweet",
+      "target_path": "vendor/miuicamera-sweet"
+    },
+    {
+      "remote": "gitlab",
+      "repository": "NoPrincessHere/proprietary_vendor_xiaomi_sweet",
+      "target_path": "vendor/xiaomi/sweet"
+    },
+    {
+      "remote": "gitlab",
+      "repository": "NoPrincessHere/proprietary_vendor_xiaomi_sm6150-common",
+      "target_path": "vendor/xiaomi/sm6150-common"
+    }
+  ]
+}

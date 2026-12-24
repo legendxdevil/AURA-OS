@@ -1,0 +1,37 @@
+name: Redmi kernel config
+on:
+  push:
+    paths: ['device/**', 'tools/check_sweet.py', '.github/workflows/sweet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  defconfig:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: PixelOS-Devices/android_device_xiaomi_sweet
+          ref: f678ef4c801099f88b1726a9daeaafc0d8d8bd33
+          path: upstream/device/xiaomi/sweet
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: PixelOS-Devices/android_device_xiaomi_sm6150-common
+          ref: 865c1399d2de008452952d7a0dafe91d3b093b48
+          path: upstream/device/xiaomi/sm6150-common
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: PixelOS-Devices/android_kernel_xiaomi_sm6150
+          ref: b4101cc19e3b8d9a41d923d1366aa8beb8f60de0
+          path: upstream/kernel/xiaomi/sm6150
+          persist-credentials: false
+      - name: Generate arm64 config
+        run: |
+          make -C upstream/kernel/xiaomi/sm6150 ARCH=arm64 O="$RUNNER_TEMP/config" sweet_defconfig
+          python3 tools/check_sweet.py upstream "$RUNNER_TEMP/config/.config"
