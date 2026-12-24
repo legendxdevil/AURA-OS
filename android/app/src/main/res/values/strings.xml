@@ -13,5 +13,5 @@
     <string name="unsupported">Try time, battery or a device shortcut.</string>
     <string name="clock_result">Local time · %1$s</string>
     <string name="battery_result">Battery · %1$d%%</string>
-    <string name="mic_off">Voice input is off in this preview.</string>
+    <string name="mic_off">Speech uses an available on-device language. Tap Speak to start.</string>
 </resources>

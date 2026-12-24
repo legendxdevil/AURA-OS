@@ -32,3 +32,6 @@ The 0.3 debug build and automated checks passed. Added an offline, character-tri
 - 0.3 [CI passed](https://github.com/legendxdevil/AURA-OS/actions/runs/51568648107).
 - 0.4 local suggestions [CI passed](https://github.com/legendxdevil/AURA-OS/actions/runs/51569293826).
 - 80 authored training fixtures and experimental LoRA entry point. Local dataset checks passed. A licensed checkpoint and training environment are still needed before actual model validation.
+
+## 0.5
+External test model confirmed as Redmi Note 10 Pro. Region and model number unknown. Tap-to-talk uses Android on-device speech when available with typed fallback. Confirm by tapping after reviewing text. No user audio saved by AURA, no automatic voice actions, no speaker verification and no wake word. Test these on target hardware before enabling any always-on mode.

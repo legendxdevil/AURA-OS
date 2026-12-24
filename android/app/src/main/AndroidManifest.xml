@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <queries>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <package android:name="com.android.vending" />
         <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
         <intent><action android:name="android.settings.DISPLAY_SETTINGS" /></intent>

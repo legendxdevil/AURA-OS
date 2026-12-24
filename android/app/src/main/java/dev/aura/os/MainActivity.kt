@@ -24,6 +24,46 @@ import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
+    private var draft by mutableStateOf("")
+    private var listening by mutableStateOf(false)
+    private var language by mutableStateOf("en-IN")
+    private val dictation by lazy { Dictation(this) { value, message ->
+        listening = false
+        if (value != null) draft = value
+        answer = message
+    } }
+    private val permission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        answer = if (granted) "Tap Speak to start." else "Mic denied. Type instead."
+    }
+    private fun toggleMic() {
+        if (listening) {
+            dictation.stop()
+            listening = false
+            answer = ""
+            return
+        }
+        when (dictation.gate()) {
+            VoiceGate.LOCKED -> answer = getString(R.string.locked)
+            VoiceGate.NO_ENGINE -> answer = "No on-device speech service. Type instead."
+            VoiceGate.NEED_PERMISSION -> permission.launch(android.Manifest.permission.RECORD_AUDIO)
+            VoiceGate.READY -> {
+                suggestion = null
+                listening = true
+                answer = "Listening on device..."
+                dictation.start(language)
+            }
+        }
+    }
+
+    override fun onPause() {
+        dictation.stop()
+        if (listening) answer = ""
+        listening = false
+        super.onPause()
+    }
+
     private val actions by lazy { DeviceActions(this) }
     private var choices by mutableStateOf<Map<Capability, Availability>>(emptyMap())
     private var pending by mutableStateOf<Capability?>(null)
@@ -77,6 +117,7 @@ class MainActivity : ComponentActivity() {
         if (bound) unbindService(connection)
         pending = null
         bound = false
+        draft = ""
         reset("")
         super.onStop()
     }
@@ -117,7 +158,9 @@ class MainActivity : ComponentActivity() {
                 else dynamicLightColorScheme(this@MainActivity)
             MaterialTheme(colorScheme = colors) {
                 Surface(Modifier.fillMaxSize()) {
-                    DevicePanel(reader != null && !busy, busy, answer, suggestion, ::ask, choices, ::request)
+                    DevicePanel(reader != null && !busy && !listening, busy, answer, suggestion,
+                        ::ask, choices, ::request, draft, { draft = it; suggestion = null },
+                        listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
                     pending?.let { item ->
                         AlertDialog(onDismissRequest = { pending = null },
                             title = { Text("Open " + item.label() + "?") },
@@ -135,8 +178,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit) {
-    var text by remember { mutableStateOf("") }
+private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit,
+    text: String, edit: (String) -> Unit, listening: Boolean, toggle: () -> Unit,
+    language: String, changeLanguage: () -> Unit) {
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelLarge,
@@ -147,10 +191,14 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
             FilledTonalButton({ ask("time batao") }, enabled = ready) { Text(stringResource(R.string.time)) }
             FilledTonalButton({ ask("battery kitni hai") }, enabled = ready) { Text(stringResource(R.string.battery)) }
         }
-        OutlinedTextField(value = text, onValueChange = { text = it.take(256) },
+        OutlinedTextField(value = text, onValueChange = { edit(it.take(256)) }, enabled = !listening,
             label = { Text(stringResource(R.string.prompt)) },
             supportingText = { Text(stringResource(R.string.example)) },
             singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(toggle, enabled = ready || listening) { Text(if (listening) "Stop" else "Speak") }
+            TextButton(changeLanguage, enabled = !listening) { Text(if (language == "hi-IN") "Hindi" else "English (India)") }
+        }
         Button({ ask(text) }, enabled = ready && text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ask))
         }
@@ -160,12 +208,12 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
                 Text(result, Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
             }
         }
-        if (suggestion != null) {
+        if (suggestion != null && !listening) {
             OutlinedButton({ ask(suggestion) }, enabled = ready) { Text("Did you mean: " + suggestion + "?") }
         }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
-            OutlinedButton({ request(item) }, enabled = state.usable && !busy,
+            OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,
                 modifier = Modifier.fillMaxWidth()) {
                 Text(item.label() + if (state.usable) "" else " (unavailable)")
             }
