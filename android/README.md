@@ -1,8 +1,10 @@
-# AURA Android 0.4 source preview
+# Android source preview
 
-The launcher opens a Material 3 panel. Only explicit local text or button requests for time and battery are implemented. The panel binds to a private AIDL service in the :reader process while visible. The service checks UID and keyguard state, calls the shared C++ parser and policy through JNI, then reads Android time or battery. The result is a snapshot. This preview requires an unlocked user. A separate shortcut path checks hardware and handler availability before offering to open an external activity. The user must confirm. The app has no voice or network permissions.
+The AURA launcher uses Compose Material 3. The private :reader service handles time and battery with native policy checks. Confirmed shortcuts open settings, camera and Play Store. The on-device speech service is opt-in and transcribes to editable text. CAMERA and RECORD_AUDIO require runtime permission. No cloud APIs are connected.
 
-## Deferred build and integration
+The system-facing entries are a user-added Quick Settings tile and an ACTION_ASSIST activity on compatible devices. Lock-screen entry renders only an unlock prompt. Only Android can dismiss the keyguard. No intent extras are processed. This does not replace PixelOS SystemUI or provide background voice matching.
+
+## Build and integration
 
 Use JDK 17, Gradle 8.9, Android SDK 35, CMake 3.22.1 and a compatible Android NDK. Gradle is external. No SDK or wrapper binaries are vendored. From this directory the planned build command is gradle :app:assembleRelease. Keep both core/ and android/ in the repository layout.
 

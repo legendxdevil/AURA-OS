@@ -15,8 +15,8 @@ android {
         applicationId = "dev.aura.os"
         minSdk = 31
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7-dev"
+        versionCode = 8
+        versionName = "0.8-dev"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { compose = true; aidl = true }

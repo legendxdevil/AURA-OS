@@ -41,3 +41,6 @@ Voice sessions use a maximum of 12 seconds, reduced to 6 during Battery Saver, m
 
 ## 0.7
 CameraX preview with explicit shutter, optional flash, lens switch and timer. Check lock, permission and resumed state at capture. Hardware and media saving remain unverified. Other native app integrations remain open.
+
+## 0.8
+System-facing entry through ACTION_ASSIST and Quick Settings. Locked entry requires Android keyguard dismissal. Actual routing and availability depend on PixelOS configuration. No SystemUI replacement or hotword service yet.
