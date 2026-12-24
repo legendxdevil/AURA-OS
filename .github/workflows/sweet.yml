@@ -1,4 +1,4 @@
-name: Redmi kernel config
+name: Redmi kernel build
 on:
   push:
     paths: ['device/**', 'tools/check_sweet.py', 'tools/stage_rom.py', '.github/workflows/sweet.yml']
@@ -8,7 +8,7 @@ permissions:
 jobs:
   defconfig:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,9 +31,14 @@ jobs:
           ref: b4101cc19e3b8d9a41d923d1366aa8beb8f60de0
           path: upstream/kernel/xiaomi/sm6150
           persist-credentials: false
+      - name: Prepare cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bc flex bison libelf-dev libssl-dev binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi clang-18 lld-18 llvm-18
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
       - name: Generate arm64 config
         run: |
-          make -C upstream/kernel/xiaomi/sm6150 ARCH=arm64 O="$RUNNER_TEMP/config" sweet_defconfig
+          make -C upstream/kernel/xiaomi/sm6150 ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- O="$RUNNER_TEMP/config" sweet_defconfig
           python3 tools/check_sweet.py upstream "$RUNNER_TEMP/config/.config"
       - name: Check product staging against the exact upstream file
         run: |
@@ -41,3 +46,34 @@ jobs:
           grep -q 'PRODUCT_NAME := aura_sweet' "$RUNNER_TEMP/stage/vendor/aura/aura_sweet.mk"
           if grep -E 'BuildFingerprint|BuildDesc' "$RUNNER_TEMP/stage/vendor/aura/aura_sweet.mk"; then exit 1; fi
           git -C upstream/device/xiaomi/sweet diff --exit-code
+      - name: Build pinned sweet ARM64 kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang --version
+          cd upstream/kernel/xiaomi/sm6150
+          out="$RUNNER_TEMP/config"
+          if ! make -j"$(nproc)" ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- O="$out" Image.gz > "$RUNNER_TEMP/kernel.log" 2>&1; then
+            grep -m 24 -E 'error:|undefined symbol|No rule to make|not found|Error [0-9]' "$RUNNER_TEMP/kernel.log" || true
+            tail -40 "$RUNNER_TEMP/kernel.log"
+            exit 1
+          fi
+          cd "$out"
+          gzip -t arch/arm64/boot/Image.gz
+          llvm-readelf -h vmlinux | grep AArch64
+          python3 - <<'PY'
+          import gzip
+          with gzip.open('arch/arm64/boot/Image.gz') as f:
+              assert f.read(64)[56:60] == b'ARM\x64'
+          PY
+          sha256sum arch/arm64/boot/Image.gz
+          cat include/config/kernel.release
+      - name: Retain build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweet-kernel-diagnostics
+          path: |
+            ${{ runner.temp }}/kernel.log
+            ${{ runner.temp }}/config/include/config/kernel.release
+          retention-days: 7
