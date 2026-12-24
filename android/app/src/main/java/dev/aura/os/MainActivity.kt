@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private var reader by mutableStateOf<IAuraReader?>(null)
+    private var suggestion by mutableStateOf<String?>(null)
     private var answer by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private val worker = Executors.newSingleThreadExecutor()
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private var generation = 0
 
     private fun reset(message: String) {
+        suggestion = null
         generation++
         reader = null
         busy = false
@@ -85,6 +87,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ask(text: String) {
+        suggestion = null
         Capabilities.match(text)?.let { request(it); return }
         val api = reader ?: return
         if (busy) return
@@ -95,8 +98,10 @@ class MainActivity : ComponentActivity() {
             val result = try { api.read(text) ?: getString(R.string.unavailable) }
                 catch (_: RemoteException) { getString(R.string.unavailable) }
                 catch (_: SecurityException) { getString(R.string.unavailable) }
+            val hint = if (result == getString(R.string.unsupported)) OfflineIntent.suggest(text) else null
             runOnUiThread {
                 if (token == generation) {
+                    suggestion = hint
                     answer = result
                     busy = false
                 }
@@ -112,7 +117,7 @@ class MainActivity : ComponentActivity() {
                 else dynamicLightColorScheme(this@MainActivity)
             MaterialTheme(colorScheme = colors) {
                 Surface(Modifier.fillMaxSize()) {
-                    DevicePanel(reader != null && !busy, busy, answer, ::ask, choices, ::request)
+                    DevicePanel(reader != null && !busy, busy, answer, suggestion, ::ask, choices, ::request)
                     pending?.let { item ->
                         AlertDialog(onDismissRequest = { pending = null },
                             title = { Text("Open " + item.label() + "?") },
@@ -130,7 +135,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit) {
+private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -154,6 +159,9 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, ask: (Str
             Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(result, Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
             }
+        }
+        if (suggestion != null) {
+            OutlinedButton({ ask(suggestion) }, enabled = ready) { Text("Did you mean: " + suggestion + "?") }
         }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
