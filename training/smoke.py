@@ -45,7 +45,7 @@ with TemporaryDirectory() as tmp:
     from finetune import encode
     from evaluate_calls import evaluate_calls
     from types import SimpleNamespace
-    class Stub:
+    class Stub(torch.nn.Module):
         device = "cpu"
         generation_config = SimpleNamespace(eos_token_id=vocab["EOS"])
         outputs = iter(["time","clarify","store","UNK"])
