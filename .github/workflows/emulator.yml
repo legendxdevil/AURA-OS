@@ -1,0 +1,48 @@
+name: Android emulator integration
+on:
+  push:
+    paths: ['tests/emulator.py', '.github/workflows/emulator.yml']
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: Successful Android preview run for this source
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: AURA-preview-apks
+          path: apks
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_id || '51573512153' }}
+      - name: Launch disposable API 35 virtual phone
+        run: |
+          set -eu
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' >/dev/null
+          echo no | avdmanager create avd -n aura -k 'system-images;android-35;google_apis;x86_64'
+          adb start-server
+          emulator -avd aura -port 5554 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back none > /tmp/aura-emulator.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..120}; do
+            if ! kill -0 "$pid"; then tail -40 /tmp/aura-emulator.log; exit 1; fi
+            if adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          python3 tests/emulator.py emulator-5554 "$(find apks -name app-debug.apk -print -quit)" || {
+            adb -s emulator-5554 logcat -d -b crash | tail -80
+            exit 1
+          }
