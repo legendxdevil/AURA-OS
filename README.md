@@ -36,3 +36,10 @@ Run `python3 tools/preflight.py /path/to/android --device sweet` against a local
 ## Project handoff
 See [engineering status](docs/STATUS.md) for UI decisions, next steps and unverified dependencies.
 The [host workflow](.github/workflows/host-tests.yml) runs the test script on pushes, pull requests and manual dispatch.
+
+## Project documentation
+
+- [Roadmap](docs/ROADMAP.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Decisions](docs/DECISIONS.md)
+- [Changelog](CHANGELOG.md)
