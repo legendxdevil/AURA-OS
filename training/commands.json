@@ -1,0 +1,11 @@
+{
+  "time": ["what time is it", "samay bata do", "अभी समय क्या है", "abhi kitne baje", "time please", "zara waqt batana", "घड़ी में क्या बजा", "current local time"],
+  "battery": ["battery kitni hai", "current battery level", "battery percentage please", "बैटरी कितनी बची है", "charge kitna bacha", "how much battery remains", "फोन कितना चार्ज है", "kitna percent baaki hai"],
+  "display": ["display settings", "brightness menu kholo", "screen ki settings dikhao", "डिस्प्ले सेटिंग खोलो", "open display controls", "show screen settings", "चमक की सेटिंग दिखाओ", "screen brightness options"],
+  "saver": ["battery saver kholo", "power saving menu", "battery bachane ki settings", "बैटरी सेवर दिखाओ", "open power saver settings", "battery saver ka page", "पावर सेविंग विकल्प", "show energy saver preferences"],
+  "wifi": ["wifi settings", "wifi menu kholo", "open wireless settings", "वाईफाई सेटिंग खोलो", "show wifi options", "wifi ka page", "वायरलेस नेटवर्क दिखाओ", "wireless network preferences"],
+  "bluetooth": ["bluetooth settings", "bluetooth menu kholo", "open bluetooth preferences", "ब्लूटूथ सेटिंग खोलो", "bluetooth options please", "bluetooth ka page", "ब्लूटूथ विकल्प दिखाओ", "show bluetooth controls"],
+  "camera": ["camera kholo", "open camera", "camera dikha do", "कैमरा खोलो", "start camera preview", "camera dikhao photo mat lena", "कैमरा दिखाओ फोटो नहीं", "let me see the viewfinder"],
+  "store": ["play store kholo", "open google play", "playstore dikhao", "प्ले स्टोर खोलो", "launch play store", "google play chalao", "गूगल प्ले दिखाओ", "take me to the play store"],
+  "clarify": ["light kam karo", "camera mat kholo", "play store aur camera", "कुछ मत करो", "send a payment", "wifi on kar do", "delete all photos", "play store mat kholna", "turn off bluetooth", "take my photo", "install app", "संदेश भेजो", "don't show battery", "switch it", "battery ya time", "cancel that"]
+}

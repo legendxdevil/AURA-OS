@@ -13,3 +13,9 @@ __pycache__/
 *.img
 *.gguf
 *.onnx
+
+*.safetensors
+*.litertlm
+*.bin
+*.pt
+local-models/

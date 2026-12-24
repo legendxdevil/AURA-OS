@@ -26,3 +26,9 @@ The v0.2 build passed after aligning Java and Kotlin on 17. Added runtime featur
 
 ## 0.4
 The 0.3 debug build and automated checks passed. Added an offline, character-trigram similarity model for eight local intent suggestions. A prediction requires an explicit tap. FunctionGemma training and mobile inference are still pending. This baseline does not measure real speaker accuracy.
+
+### Validation checkpoint
+- 0.2 JVM target fixed, [CI passed](https://github.com/legendxdevil/AURA-OS/actions/runs/51567810314).
+- 0.3 [CI passed](https://github.com/legendxdevil/AURA-OS/actions/runs/51568648107).
+- 0.4 local suggestions [CI passed](https://github.com/legendxdevil/AURA-OS/actions/runs/51569293826).
+- 80 authored training fixtures and experimental LoRA entry point. Local dataset checks passed. A licensed checkpoint and training environment are still needed before actual model validation.

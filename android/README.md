@@ -1,6 +1,6 @@
-# AURA Android 0.2 source preview
+# AURA Android 0.4 source preview
 
-The launcher opens a Material 3 panel. Only explicit local text or button requests for time and battery are implemented. The panel binds to a private AIDL service in the :reader process while visible. The service checks UID and keyguard state, calls the shared C++ parser and policy through JNI, then reads Android time or battery. The result is a snapshot. This preview requires an unlocked user, asks for no permissions and has no voice, network or write access.
+The launcher opens a Material 3 panel. Only explicit local text or button requests for time and battery are implemented. The panel binds to a private AIDL service in the :reader process while visible. The service checks UID and keyguard state, calls the shared C++ parser and policy through JNI, then reads Android time or battery. The result is a snapshot. This preview requires an unlocked user. A separate shortcut path checks hardware and handler availability before offering to open an external activity. The user must confirm. The app has no voice or network permissions.
 
 ## Deferred build and integration
 
@@ -12,4 +12,4 @@ This is an app-scoped service intended for product inclusion. A framework servic
 
 ## End-stage checks
 
-Build host and Android targets. Exercise both supported actions and unknown input, check 12/24-hour formats, missing battery data, screen lock during a query, rotation, service death and large fonts. Confirm no active binding after leaving the UI. Verify ROM packaging separately. No v0.2 test results have been recorded.
+Build host and Android targets. Exercise both supported actions and unknown input, check 12/24-hour formats, missing battery data, screen lock during a query, rotation, service death and large fonts. Confirm no active binding after leaving the UI. Verify ROM packaging separately. Host and Android debug CI passed. Emulator and handset testing are pending.
