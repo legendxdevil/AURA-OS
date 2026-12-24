@@ -136,13 +136,15 @@ class MainActivity : ComponentActivity() {
         busy = true
         answer = ""
         worker.execute {
-            val result = try { api.read(text) ?: getString(R.string.unavailable) }
+            val result = try {
+                OfflineIntent.reads(text).joinToString("\n") { api.read(it) ?: getString(R.string.unavailable) }
+            }
                 catch (_: RemoteException) { getString(R.string.unavailable) }
                 catch (_: SecurityException) { getString(R.string.unavailable) }
             val hint = if (result == getString(R.string.unsupported)) OfflineIntent.suggest(text) else null
             runOnUiThread {
                 if (token == generation) {
-                    suggestion = hint
+                    suggestion = if (text == draft) hint else null
                     answer = result
                     busy = false
                 }

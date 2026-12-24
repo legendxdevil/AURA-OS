@@ -10,3 +10,4 @@ python3 -B tests/preflight_test.py
 python3 -B training/check.py
 python3 -B tests/stage_test.py
 python3 -B tests/rom_build_test.py
+python3 -B training/intent_model.py

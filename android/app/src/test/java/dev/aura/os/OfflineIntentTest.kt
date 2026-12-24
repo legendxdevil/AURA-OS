@@ -12,6 +12,13 @@ class OfflineIntentTest {
             "screen ki roshni" to "display settings")
         for ((q, expected) in queries) assertEquals(q, expected, OfflineIntent.suggest(q))
     }
+    @Test fun readOnlyCombination() {
+        assertEquals(listOf("time batao","battery status"), OfflineIntent.reads("समय और बैटरी"))
+        val unsafe = "time aur camera kholo"
+        assertEquals(listOf(unsafe), OfflineIntent.reads(unsafe))
+        assertNull(OfflineIntent.suggest(unsafe))
+        assertEquals("time batao", OfflineIntent.suggest("clock ka time"))
+    }
     @Test fun noGuess() {
         for (q in listOf("camera mat kholo","never show camera","play store aur camera",
                 "कैमरा मत खोलो","बैटरी नहीं","show camera; pay","phone","a".repeat(180),
