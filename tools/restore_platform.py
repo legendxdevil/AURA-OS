@@ -94,7 +94,7 @@ def restore(name, info, repo, output):
         parent=parents[0]
         paths=run(repo,'diff','--no-renames','--name-only','-z',parent,commit).split(b'\0')
         touched.update(p.decode() for p in paths if p)
-        delta=run(repo,'diff','--no-ext-diff','--no-textconv','--binary','--no-renames',parent,commit)
+        delta=run(repo,'diff','--unified=1','--no-ext-diff','--no-textconv','--binary','--no-renames',parent,commit)
         if not delta:
             raise ValueError('Empty change')
         index('apply','--cached','--reverse','--whitespace=nowarn','-',data=delta)
