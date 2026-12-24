@@ -1,0 +1,9 @@
+// Stage next to the unsigned release APK in the target product tree as Android.bp.
+android_app_import {
+    name: "AuraShell",
+    apk: "AuraShell.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    privileged: false,
+    dex_preopt: { enabled: false },
+}

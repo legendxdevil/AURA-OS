@@ -9,8 +9,11 @@
 ## Working today
 Host C++ policy and Python checkout inventory. Run sh run-tests.sh from the root. CI uses the same command. It only checks simulated inputs and fixtures. No device, secrets, ROM build or model downloads are required.
 
+## Android 0.2 source added
+Material 3 launcher, private AIDL reader, native policy bridge and product import template. Only unlocked time and battery reads are wired. Build and tests deferred to the end. No system_server registration yet.
+
 ## Next change
-Implement a read-only time and battery adapter. Bind caller and lock state to Android sources. Show only the requested result in a Material 3 surface. Include disabled microphone, locked, unavailable and permission-revoked states. Test state changes before committing any side effect.
+Design a per-user capability registry and trusted SystemUI integration. Keep the private reader inaccessible to external callers. Require a separately authorized, audited interface before adding writes.
 
 ## Still open
 Identify the external target and pin compatible device, kernel and vendor revisions. Audit source and binaries before integration. Validate Soong, camera, offline voice, standby consumption and signed updates separately.

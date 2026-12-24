@@ -1,6 +1,10 @@
-# AURA OS | Engineering preview 0.1
+# AURA OS | Engineering preview 0.2
 
 Target is an external test handset. Redmi Note 10 Pro sweet is a provisional reference. No phone, USB, root, flash, cloud key or microphone is required. This package contains source modules only. It has no boot image or installer.
+
+## Android source preview
+
+[Android integration notes](android/README.md) cover the Material 3 time and battery panel, private Binder service, JNI adapter and optional product import. This milestone is unbuilt and untested. Voice and device-changing actions remain disconnected.
 
 ## Host verification
 

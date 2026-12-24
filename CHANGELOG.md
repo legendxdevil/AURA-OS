@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2 source preview
+
+- Added Material 3 device panel, private AIDL reader and JNI link to the shared policy.
+- Added optional ROM import template and deferred validation plan. No Android build or tests run.
+
 ## 0.1 engineering preview
 
 - Added C++17 parser and policy with simulated state checks.

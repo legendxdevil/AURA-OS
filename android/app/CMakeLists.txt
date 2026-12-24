@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(aura LANGUAGES CXX)
+add_library(aura SHARED bridge.cpp ../../core/policy.cpp)
+target_include_directories(aura PRIVATE ../../core)
+target_compile_features(aura PRIVATE cxx_std_17)
