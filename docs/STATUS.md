@@ -1,24 +1,22 @@
 # AURA engineering status
 
 ## Product decisions
-- Build a PixelOS-based ROM for a separate test phone. The personal locked Redmi is out of scope. The sweet profile is provisional.
+- Build a PixelOS-based ROM for a separate test phone. The personal locked Redmi is out of scope. The family is confirmed. The regional model and firmware remain unknown.
 - No root, integrity overrides or cloud activity by default.
 - Use Android Material Design 3 for AURA surfaces. Use Jetpack Compose Material 3 for new app screens where supported by the target branch. Keep SystemUI changes compatible with the existing framework.
 - Measure startup, frame timing and peak memory on target hardware before claiming performance improvements.
 
-## Working today
-Host C++ policy and Python checkout inventory. Run sh run-tests.sh from the root. CI uses the same command. It only checks simulated inputs and fixtures. No device, secrets, ROM build or model downloads are required.
+## Current evidence
 
-## Android 0.2 source added
-Material 3 launcher, private AIDL reader, native policy bridge and product import template. Only unlocked time and battery reads are wired. Build and tests deferred to the end. No system_server registration yet.
-
-## Next change
-Design a per-user capability registry and trusted SystemUI integration. Keep the private reader inaccessible to external callers. Require a separately authorized, audited interface before adding writes.
+- [Android build and integration](https://github.com/legendxdevil/AURA-OS/actions/runs/51620167868) passed with fresh debug and release artifacts. The API 35 x86_64 emulator opened AURA and successfully read time and battery. Product staging checked nine files. It has no boot image.
+- [Redmi inputs](https://github.com/legendxdevil/AURA-OS/actions/runs/51574412717) passed configuration checks. [Vendor revisions](https://github.com/legendxdevil/AURA-OS/actions/runs/51574412734) were accessible. The original product's stock overrides are omitted from the generated copy. The inherited framework and proprietary components still need an audit.
+- [Synthetic training](https://github.com/legendxdevil/AURA-OS/actions/runs/51570360910) covers the LoRA loop on random fixture weights. No production model accuracy was measured.
 
 ## Still open
-Identify the external target and pin compatible device, kernel and vendor revisions. Audit source and binaries before integration. Validate Soong, camera, offline voice, standby consumption and signed updates separately.
 
-## Update discipline
+A complete PixelOS checkout, Soong packaging, platform security review and a physical test build are outstanding. The service is private to the app. No system_server registration. Real voice, standby, camera and OTA coverage remain pending.
+
+
 When a change lands, record what ran, the outcome and the next unresolved dependency. Keep checkpoints short. Do not commit personal recordings, credentials, private keys or generated ROM images.
 
 ## 0.3
@@ -46,6 +44,12 @@ CameraX preview with explicit shutter, optional flash, lens switch and timer. Ch
 System-facing entry through ACTION_ASSIST and Quick Settings. Locked entry requires Android keyguard dismissal. Actual routing and availability depend on PixelOS configuration. No SystemUI replacement or hotword service yet.
 
 ## 0.9 kernel inputs
-See device/sweet.lock.json. The source branch uses sweet_defconfig, arm64 and non-A/B updates. The board declares vendor patch level 2023-11-01. Verify actual security backports. Review lpm_levels.sleep_disabled=1 against runtime idle traces before changing anything. Four GitLab vendor dependencies remain unverified. No device firmware selected, no vendor approval, no kernel or boot image released.
+See device/sweet.lock.json. The source branch uses sweet_defconfig, arm64 and non-A/B updates. The board declares vendor patch level 2023-11-01. Verify actual security backports. Review lpm_levels.sleep_disabled=1 against runtime idle traces before changing anything. Four GitLab branch heads match their pins. Binary content and redistribution rights remain unverified. No device firmware selected, no vendor approval, no kernel or boot image released.
 
 Kernel configuration generated on [CI](https://github.com/legendxdevil/AURA-OS/actions/runs/51573221236). This validates selected config flags only. Vendor inventory job reports reachability independently of release readiness. Never interpret inventory success as authorization or binary validation.
+
+### ARM64 compile checkpoint
+
+[Redmi kernel build 51621366269](https://github.com/legendxdevil/AURA-OS/actions/runs/51621366269) built the pinned upstream kernel at b4101cc19e3b8d9a41d923d1366aa8beb8f60de0 with LLVM 18. The release string was 4.14.357-openela-VantomKernel. The build verified gzip integrity, ELF machine AArch64 and the ARM64 Image header. The observed compressed-image SHA-256 was fa3a23f1fb46eee57a3a2397233f514d6bea4b0a2e506c16ff3cf154458c64d5. Rebuild timestamps can change this digest.
+
+The workflow retained diagnostics only. This is baseline compilation evidence, not a tuned or boot-tested kernel. Device trees, modules, boot partitions, signing, firmware, actual power measurements and full ROM integration remain unverified.
