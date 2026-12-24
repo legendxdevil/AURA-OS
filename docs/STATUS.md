@@ -6,6 +6,15 @@
 - Use Android Material Design 3 for AURA surfaces. Use Jetpack Compose Material 3 for new app screens where supported by the target branch. Keep SystemUI changes compatible with the existing framework.
 - Measure startup, frame timing and peak memory on target hardware before claiming performance improvements.
 
+## AI preview
+
+- [Android integration](https://github.com/legendxdevil/AURA-OS/actions/runs/51636981617) passed for debug and release builds, unit tests, API 35 emulator and staging. The emulator exercised time, battery, saving a note, process restart, recall, deletion and canceling a share preview. Ask now dismisses the keyboard.
+- Open Memory to save a label such as city. Type `recall city` or `yaad hai city`. The notebook stores up to 32 entries, encrypted with an Android Keystore key. Sharing requires reviewing the draft and choosing a recipient. No API integration or automatic model response is included.
+- The optional foreground spoken challenge checks a new four-digit prompt after tapping Speak. It checks the transcript only. It cannot identify the speaker or prevent adaptive replay. Device unlock and action confirmation remain required.
+- [Local classifier](https://github.com/legendxdevil/AURA-OS/actions/runs/51632734830) reproduced 11 correct supported suggestions, four correct refusals, five abstentions and zero incorrect suggestions on 20 authored examples. This replaces trigram matching for suggestions.
+- [Training loop](https://github.com/legendxdevil/AURA-OS/actions/runs/51635427800) now scores exact generated calls and checks all error categories. The random fixture produced 20 malformed outputs. Only the pipeline and deterministic scorer are validated.
+- See [training notes](../training/README.md) for the private speaker benchmark. Only numeric fixtures have been tested. SpeechBrain extraction, field error rates, Android speaker inference, always-on wake, licensed FunctionGemma training and provider round trips remain open.
+
 ## Current evidence
 
 - [Android build and integration](https://github.com/legendxdevil/AURA-OS/actions/runs/51620167868) passed with fresh debug and release artifacts. The API 35 x86_64 emulator opened AURA and successfully read time and battery. Product staging checked nine files. It has no boot image.
