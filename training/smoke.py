@@ -33,3 +33,25 @@ with TemporaryDirectory() as tmp:
     assert any("lora_B" in k and w.abs().sum().item() > 0 for k,w in weights.items())
     assert json.loads((out/"adapter_config.json").read_text())["peft_type"]=="LORA"
     print("Temporary LoRA adapter updated, saved and verified")
+
+    report = json.loads((out/"validation.json").read_text())
+    counts = report["counts"]
+    assert counts["total"] == 20 == sum(sum(c.values()) for c in report["confusion"].values())
+    assert sum(counts.values()) == 2*counts["total"]
+    print("Exact tool generation scored for all 20 held-out prompts")
+
+    # Fixed token sequences exercise all error buckets independently of model quality.
+    from dataset import split, ROOT
+    from finetune import encode
+    from evaluate_calls import evaluate_calls
+    from types import SimpleNamespace
+    class Stub:
+        device = "cpu"
+        generation_config = SimpleNamespace(eos_token_id=vocab["EOS"])
+        outputs = iter(["time","clarify","store","UNK"])
+        def generate(self,input_ids,**kwargs):
+            return torch.cat((input_ids,torch.tensor([[vocab[next(self.outputs)],vocab["EOS"]]])),dim=1)
+    validation = split(json.loads((ROOT/"commands.json").read_text()))["validation"]
+    result = evaluate_calls(Stub(),tokenizer,validation[:4],encode)
+    assert result["counts"] == dict(total=4,correct=1,abstained=1,wrong_action=1,malformed=1)
+    print("Exact call, clarification, wrong action and malformed generation checks passed")

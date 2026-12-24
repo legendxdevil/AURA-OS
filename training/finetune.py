@@ -29,6 +29,8 @@ def main():
     if args.output.exists():
         parser.error('Use a fresh adapter directory')
     from transformers import AutoTokenizer, AutoModelForCausalLM, Trainer, TrainingArguments, DataCollatorForSeq2Seq
+    from transformers import set_seed
+    set_seed(17)
     from peft import LoraConfig, get_peft_model
     tokenizer = AutoTokenizer.from_pretrained(str(args.model),local_files_only=True)
     sets = split(json.loads((ROOT/'commands.json').read_text(encoding='utf8')))
@@ -43,6 +45,11 @@ def main():
         data_collator=DataCollatorForSeq2Seq(tokenizer, label_pad_token_id=-100))
     trainer.train()
     print(trainer.evaluate())
+    from evaluate_calls import evaluate_calls
+    report = evaluate_calls(model,tokenizer,sets['validation'],encode)
+    args.output.mkdir(parents=True,exist_ok=True)
+    (args.output/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(report['counts'])
     model.save_pretrained(str(args.output))
     tokenizer.save_pretrained(str(args.output))
 
