@@ -1,13 +1,6 @@
 name: Android emulator integration
 on:
-  push:
-    paths: ['tests/emulator.py', '.github/workflows/emulator.yml']
-  workflow_dispatch:
-    inputs:
-      build_id:
-        description: Successful Android preview run for this source
-        required: true
-        type: string
+  workflow_call:
 permissions:
   actions: read
   contents: read
@@ -23,8 +16,6 @@ jobs:
         with:
           name: AURA-preview-apks
           path: apks
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.build_id || '51573512153' }}
       - name: Launch disposable API 35 virtual phone
         run: |
           set -eu
@@ -46,7 +37,9 @@ jobs:
             if adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
             sleep 3
           done
-          python3 tests/emulator.py emulator-5554 "$(find apks -name app-debug.apk -print -quit)" || {
+          test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test -f apks/debug/app-debug.apk
+          python3 tests/emulator.py emulator-5554 apks/debug/app-debug.apk || {
             adb -s emulator-5554 logcat -d -b crash | tail -80
             exit 1
           }
