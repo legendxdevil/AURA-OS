@@ -16,5 +16,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Identify the exact source snapshot under test
+        run: git rev-parse 'HEAD^{tree}'
       - name: Run policy and inventory checks
         run: sh run-tests.sh
