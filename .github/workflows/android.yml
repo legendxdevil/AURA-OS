@@ -1,12 +1,13 @@
 name: Android preview
 on:
   push:
-    paths: ['android/**', 'core/**', 'tests/jni/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'core/**', 'tests/jni/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -49,3 +50,46 @@ jobs:
           path: android/app/build/outputs/apk/**/*.apk
           retention-days: 7
           if-no-files-found: error
+  emulator:
+    needs: build
+    uses: ./.github/workflows/emulator.yml
+  stage:
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: PixelOS-Devices/android_device_xiaomi_sweet
+          ref: f678ef4c801099f88b1726a9daeaafc0d8d8bd33
+          path: upstream
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: AURA-preview-apks
+          path: apks
+      - name: Verify unsigned APK import and product files
+        run: |
+          set -eu
+          apk=apks/release/app-release-unsigned.apk
+          python3 tools/stage_rom.py upstream/custom_sweet.mk stage --apk "$apk"
+          cmp "$apk" stage/vendor/aura/AuraShell.apk
+          grep -Fq 'name: "AuraShell"' stage/vendor/aura/Android.bp
+          grep -Fq 'PRODUCT_PACKAGES += AuraShell' stage/vendor/aura/aura.mk
+          grep -Fq 'PRODUCT_NAME := aura_sweet' stage/vendor/aura/aura_sweet.mk
+          if grep -E 'BuildFingerprint|BuildDesc' stage/vendor/aura/aura_sweet.mk; then exit 1; fi
+          git -C upstream diff --exit-code
+          cp device/sweet.lock.json docs/ROM.md stage/
+          printf 'AURA product inputs only. Not a flashable ROM.\nSource commit %s\n' "$GITHUB_SHA" > stage/BUILD.txt
+          cd stage
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-sweet-product-inputs
+          path: stage/
+          if-no-files-found: error
+          retention-days: 14
