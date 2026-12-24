@@ -25,14 +25,21 @@ import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val vault by lazy { LocalVault(applicationContext) }
+    private var preview by mutableStateOf<String?>(null)
     private var memoryVisible by mutableStateOf(false)
     private var draft by mutableStateOf("")
     private var listening by mutableStateOf(false)
     private var language by mutableStateOf("en-IN")
+    private val preferences by lazy { getSharedPreferences("voice", Context.MODE_PRIVATE) }
+    private var challengeEnabled by mutableStateOf(false)
+    private var challenge: String? = null
     private val dictation by lazy { Dictation(this) { value, message ->
         listening = false
-        if (value != null) draft = value
-        answer = message
+        val code = challenge
+        challenge = null
+        val accepted = if (code != null && value != null) SpokenPrompt.parse(value,code) else value
+        if (accepted != null) draft = accepted
+        answer = if (value != null && accepted == null) "Spoken code mismatch. Tap Speak to retry." else message
     } }
     private val permission = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
@@ -41,6 +48,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun toggleMic() {
         if (listening) {
+            challenge = null
             dictation.stop()
             listening = false
             answer = ""
@@ -53,13 +61,19 @@ class MainActivity : ComponentActivity() {
             VoiceGate.READY -> {
                 suggestion = null
                 listening = true
-                answer = "Listening on device · " + dictation.budget().description
+                val code = if (challengeEnabled) SpokenPrompt.fresh() else null
+                challenge = code
+                if (code != null) draft = ""
+                answer = if (code == null) "Listening on device · " + dictation.budget().description
+                    else "Say Hey AURA " + code.toList().joinToString(" ") + " followed by your command."
                 dictation.start(language)
             }
         }
     }
 
     override fun onPause() {
+        challenge = null
+        preview = null
         memoryVisible = false
         answer = ""
         generation++
@@ -162,9 +176,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun sharePrompt(prompt: String): Boolean {
+        if (prompt != draft || prompt.isBlank() || listening || busy || isFinishing || isDestroyed) return false
+        if (getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != false) return false
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT,prompt)
+        }
+        return try {
+            startActivity(Intent.createChooser(send,"Share prompt"))
+            true
+        } catch (_: android.content.ActivityNotFoundException) { false }
+          catch (_: SecurityException) { false }
+    }
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        challengeEnabled = preferences.getBoolean("challenge",false)
         enableEdgeToEdge()
         setContent {
             val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(this@MainActivity)
@@ -173,7 +202,26 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     DevicePanel(reader != null && !busy && !listening, busy, answer, suggestion,
                         ::ask, choices, ::request, draft, { draft = it; suggestion = null },
-                        { answer = ""; memoryVisible = true }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                        { answer = ""; memoryVisible = true }, { preview = draft }, challengeEnabled, {
+                            challengeEnabled = it
+                            preferences.edit().putBoolean("challenge",it).apply()
+                        }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                    preview?.let { prompt ->
+                        AlertDialog(onDismissRequest = { preview = null },
+                            title = { Text("Share this prompt?") },
+                            text = {
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Text(prompt,style=MaterialTheme.typography.titleMedium)
+                                    Spacer(Modifier.height(12.dp))
+                                    Text("Only this text goes to Android’s share sheet. Choose a trusted app such as ChatGPT or Claude if available. It may send your text online.")
+                                }
+                            },
+                            confirmButton = { TextButton({
+                                preview = null
+                                if (!sharePrompt(prompt)) answer = "Sharing unavailable. Check your screen lock and installed apps."
+                            }) { Text("Choose app") } },
+                            dismissButton = { TextButton({ preview = null }) { Text("Cancel") } })
+                    }
                     if (memoryVisible) MemoryPanel(vault) { memoryVisible = false }
                     pending?.let { item ->
                         AlertDialog(onDismissRequest = { pending = null },
@@ -193,7 +241,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit,
-    text: String, edit: (String) -> Unit, memory: () -> Unit, listening: Boolean, toggle: () -> Unit,
+    text: String, edit: (String) -> Unit, memory: () -> Unit, share: () -> Unit, challengeEnabled: Boolean, setChallenge: (Boolean) -> Unit, listening: Boolean, toggle: () -> Unit,
     language: String, changeLanguage: () -> Unit) {
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -213,6 +261,12 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
             FilledTonalButton(toggle, enabled = ready || listening) { Text(if (listening) "Stop" else "Speak") }
             TextButton(changeLanguage, enabled = !listening) { Text(if (language == "hi-IN") "Hindi" else "English (India)") }
         }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Checkbox(challengeEnabled,setChallenge,enabled = !listening)
+            Text("Require Hey AURA + fresh code",style = MaterialTheme.typography.bodyMedium)
+        }
+        if (challengeEnabled) Text("Checks spoken words only. Anyone who sees the code can say it.",
+            style = MaterialTheme.typography.bodySmall)
         Button({ ask(text) }, enabled = ready && text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.ask))
         }
@@ -225,7 +279,10 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
         if (suggestion != null && !listening) {
             OutlinedButton({ ask(suggestion) }, enabled = ready) { Text("Did you mean: " + suggestion + "?") }
         }
-        OutlinedButton(memory, enabled = !busy && !listening) { Text("Memory") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(memory, enabled = !busy && !listening) { Text("Memory") }
+            OutlinedButton(share, enabled = ready && text.isNotBlank()) { Text("Share prompt") }
+        }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
             OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,
