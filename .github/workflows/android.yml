@@ -1,9 +1,9 @@
 name: Android preview
 on:
   push:
-    paths: ['android/**', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'tools/rom_build.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
+    paths: ['android/**', 'tools/speaker_model.py', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'tools/rom_build.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'tools/rom_build.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
+    paths: ['android/**', 'tools/speaker_model.py', 'core/**', 'tests/jni/**', 'tests/emulator.py', 'tools/stage_rom.py', 'tools/rom_build.py', 'device/sweet.lock.json', '.github/workflows/emulator.yml', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
+      - name: Verify and stage offline speaker weights
+        run: python3 tools/speaker_model.py --android
       - name: Build Kotlin, AIDL and JNI and run unit tests
         working-directory: android
         run: gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
@@ -40,7 +42,7 @@ jobs:
           from zipfile import ZipFile
           for variant,filename in [('debug','app-debug'),('release','app-release-unsigned')]:
               with ZipFile(f'android/app/build/outputs/apk/{variant}/{filename}.apk') as apk:
-                  for name in ['classes.dex','AndroidManifest.xml','lib/arm64-v8a/libaura.so','lib/x86_64/libaura.so']:
+                  for name in ['assets/speaker.onnx','assets/ECAPA-LICENSE.txt','assets/ECAPA-NOTICE.txt','classes.dex','AndroidManifest.xml','lib/arm64-v8a/libaura.so','lib/x86_64/libaura.so']:
                       assert apk.getinfo(name).file_size > 0, name
                   assert apk.testzip() is None
           PY

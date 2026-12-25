@@ -1,0 +1,6 @@
+The speaker model is the ONNX conversion by kenrunio of SpeechBrain's ECAPA-TDNN speaker embedding model.
+Original project https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb
+Conversion https://huggingface.co/kenrunio/transcriber-speaker-onnx
+Revision 4467ef1f92829ca0ff4bbdaa70d31f7d7d25c12c
+ecapa-any-length.onnx is distributed unchanged as speaker.onnx under Apache License 2.0.
+See ECAPA-LICENSE.txt.

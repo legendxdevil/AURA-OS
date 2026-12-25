@@ -15,14 +15,15 @@ android {
         applicationId = "dev.aura.os"
         minSdk = 31
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.10-dev"
+        versionCode = 11
+        versionName = "0.11-dev"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { compose = true; aidl = true }
     externalNativeBuild { cmake { path = file("CMakeLists.txt"); version = "3.22.1" } }
 }
 dependencies {
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")

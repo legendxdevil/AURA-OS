@@ -23,7 +23,7 @@ import kotlinx.coroutines.*
 class WakeActivity : ComponentActivity() {
     private val vault by lazy { LocalVault(applicationContext,true) }
     private var status by mutableStateOf("")
-    private var samples by mutableStateOf<List<Phrase>>(emptyList())
+    private var samples by mutableStateOf<List<VoiceSample>>(emptyList())
     private var saved by mutableStateOf(false)
     private var recording by mutableStateOf(false)
     private var task: Job? = null
@@ -48,20 +48,53 @@ class WakeActivity : ComponentActivity() {
         return true
     }
     private fun service() = Intent(this,WakeService::class.java)
-    private fun capture(scope: CoroutineScope) {
+    private var approvedUntil = 0L
+    private var auth: android.os.CancellationSignal? = null
+    private fun authenticate(confirmed: () -> Unit) {
+        if (auth != null) return
+        if (getSystemService(KeyguardManager::class.java)?.isDeviceSecure != true) {
+            status = "Set up a secure screen lock first."
+            return
+        }
+        val signal = android.os.CancellationSignal()
+        auth = signal
+        val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this)
+            .setTitle("Manage AURA voice profile")
+            .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .build()
+        prompt.authenticate(signal,mainExecutor,object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) {
+                if (auth !== signal || signal.isCanceled) return
+                auth = null
+                if (!isFinishing && !isDestroyed) confirmed()
+            }
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                if (auth === signal) { auth = null; status = "No changes made." }
+            }
+        })
+    }
+    private fun capture(scope: CoroutineScope, authorized: Boolean = false) {
         if (!ready(false) || recording) return
+        if (samples.isEmpty() && !authorized) {
+            authenticate {
+                status = "Verified. Tap Record again to start."
+                approvedUntil = android.os.SystemClock.elapsedRealtime()+30000
+            }
+            return
+        }
+        approvedUntil = 0L
         stopService(service())
         recording = true
         status = "Say Hey AURA now, then pause."
         task = scope.launch {
             try {
-                val phrase = withContext(Dispatchers.IO) { PhraseMic.listen(applicationContext,5000L) { true } }
-                if (phrase == null || !WakeMatch.consistent(samples,phrase)) {
+                val phrase = withContext(Dispatchers.IO) { PhraseMic.listen(applicationContext,5000L,{ true }) { true } }
+                if (phrase == null || !VoiceProfile.consistent(samples,phrase)) {
                     status = "Too quiet, too long or inconsistent. Try again."
                 } else {
                     val updated = samples + listOf(phrase)
                     if (updated.size == 3) {
-                        withContext(Dispatchers.IO) { vault.saveBytes(WakeMatch.pack(updated)) }
+                        withContext(Dispatchers.IO) { vault.saveBytes(VoiceProfile.encode(updated)) }
                         saved = true
                         samples = emptyList()
                         status = "Saved on this device."
@@ -76,10 +109,16 @@ class WakeActivity : ComponentActivity() {
         }
     }
     override fun onPause() {
+        approvedUntil = 0L
         task?.cancel()
         samples = emptyList()
         status = ""
         super.onPause()
+    }
+    override fun onDestroy() {
+        auth?.cancel()
+        auth = null
+        super.onDestroy()
     }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -88,7 +127,7 @@ class WakeActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             LaunchedEffect(Unit) {
                 saved = withContext(Dispatchers.IO) {
-                    runCatching { vault.loadBytes()?.let { WakeMatch.unpack(it) } != null }.getOrDefault(false)
+                    runCatching { vault.loadBytes()?.let { VoiceProfile.decode(it) } != null }.getOrDefault(false)
                 }
             }
             MaterialTheme {
@@ -96,9 +135,9 @@ class WakeActivity : ComponentActivity() {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Wake phrase",style=MaterialTheme.typography.headlineMedium)
-                        Text("Record Hey AURA three times. Each tap listens for up to five seconds. Only encrypted sound features are saved. Leaving discards incomplete samples.")
-                        Text("Experimental. Similar voices and recordings may match. A match only posts a notification. AURA never unlocks your phone.")
-                        if (!saved) Button({ capture(scope) },enabled=!recording) {
+                        Text("Say Hey AURA slowly three times. Use 1–2 seconds per sample. Each recording lasts up to five seconds. Only encrypted voice features are saved. Enroll again after upgrading from 0.10.")
+                        Text("Experimental wake filter. Both phrase and speaker must match. Similar voices or replays may still trigger a notification. Voice never unlocks the phone.")
+                        if (!saved) Button({ capture(scope,android.os.SystemClock.elapsedRealtime()<approvedUntil) },enabled=!recording) {
                             Text("Record sample ${samples.size+1} of 3")
                         }
                         if (saved) {
@@ -118,15 +157,29 @@ class WakeActivity : ComponentActivity() {
                             status = "Stopped."
                         }) { Text("Stop listening") }
                         if (status.isNotBlank()) Text(status)
+                        OutlinedButton({
+                            recording = true
+                            status = "Checking model…"
+                            task = scope.launch {
+                                try {
+                                    val size = withContext(Dispatchers.IO) {
+                                        SpeakerEngine(applicationContext).use { it.vector(FloatArray(16000),16000).size }
+                                    }
+                                    status = "Model ready · $size features"
+                                } catch (e: CancellationException) { throw e }
+                                  catch (_: Exception) { status = "Model unavailable." }
+                                finally { recording = false }
+                            }
+                        }, enabled=!recording) { Text("Check model") }
                         TextButton({
                             stopService(service())
                             samples = emptyList()
-                            scope.launch {
+                            authenticate { scope.launch {
                                 val ok = withContext(Dispatchers.IO) { runCatching { vault.erase() }.isSuccess }
                                 if (ok) saved = false
                                 status = if (ok) "Voice profile removed." else "Removal failed."
                             }
-                        },enabled=!recording) { Text("Delete voice profile") }
+                        } },enabled=!recording) { Text("Delete voice profile") }
                         TextButton({ finish() }) { Text("Done") }
                     }
                 }

@@ -34,8 +34,9 @@ class WakeService : Service() {
                 try {
                     val hit = withContext(Dispatchers.IO) {
                         val data = LocalVault(applicationContext,true).loadBytes() ?: return@withContext false
-                        val templates = WakeMatch.unpack(data)
-                        PhraseMic.listen(applicationContext,60000L) { WakeMatch.matches(templates,it) } != null
+                        val saved = VoiceProfile.decode(data)
+                        val templates = saved.map { it.phrase }
+                        PhraseMic.listen(applicationContext,60000L,{ WakeMatch.matches(templates,it) }) { VoiceProfile.accepts(saved,it) } != null
                     }
                     ensureActive()
                     val open = PendingIntent.getActivity(this@WakeService,2,Intent(this@WakeService,AssistantEntry::class.java).setAction(Intent.ACTION_ASSIST),

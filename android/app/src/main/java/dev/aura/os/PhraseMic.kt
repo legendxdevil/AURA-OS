@@ -20,13 +20,18 @@ object PhraseMic {
             battery.isCharging) == PowerBudget.NORMAL
     }
     @android.annotation.SuppressLint("MissingPermission")
-    suspend fun listen(ctx: Context, duration: Long, accept: (Phrase) -> Boolean): Phrase? {
+    suspend fun listen(ctx: Context, duration: Long, candidate: (Phrase) -> Boolean, accept: (VoiceSample) -> Boolean): VoiceSample? {
         require(duration in 1L..60000L && allowed(ctx))
         val mono = AudioFormat.CHANNEL_IN_MONO
         val pcm = AudioFormat.ENCODING_PCM_16BIT
         val size = AudioRecord.getMinBufferSize(16000,mono,pcm)
         check(size > 0)
         val buffer = ShortArray(WakeMatch.BLOCK)
+        val pcm = FloatArray(32000)
+        var length = 0
+        var quiet = 0
+        var over = false
+        val engine = SpeakerEngine(ctx)
         val stream = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,mono,pcm,maxOf(6400,size))
         try {
             stream.startRecording()
@@ -47,13 +52,31 @@ object PhraseMic {
                 offset += n
                 if (offset != buffer.size) continue
                 offset = 0
-                val phrase = window.push(WakeMatch.frame(buffer)) ?: continue
-                if (accept(phrase)) return phrase
+                val frame = WakeMatch.frame(buffer)
+                val phrase = window.push(frame)
+                if (frame != null) quiet = 0 else quiet++
+                if (frame != null || (length > 0 && quiet <= 15)) {
+                    if (length+buffer.size <= pcm.size) {
+                        for (s in buffer) pcm[length++] = s / 32768f
+                    } else if (frame != null) over = true
+                }
+                if (quiet < 16) continue
+                quiet = 0
+                if (!over && phrase != null && phrase.size >= 25 && length >= 12800 && candidate(phrase)) {
+                    val sample = VoiceSample(phrase,engine.vector(pcm,length))
+                    currentCoroutineContext().ensureActive()
+                    if (SystemClock.elapsedRealtime() < end && allowed(ctx) && accept(sample)) return sample
+                }
+                if (length > 0) pcm.fill(0f,0,length)
+                length = 0
+                over = false
             }
             return null
         } finally {
+            pcm.fill(0f)
             buffer.fill(0)
             stream.release()
+            engine.close()
         }
     }
 }
