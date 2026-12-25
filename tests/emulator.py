@@ -10,16 +10,29 @@ if not re.fullmatch(r'emulator-\d+',serial):
     raise SystemExit('A disposable Android emulator is required')
 def adb(*args):
     return subprocess.check_output(['adb','-s',serial,*args],text=True,timeout=45)
+def hierarchy():
+    for attempt in range(5):
+        path='/sdcard/aura.xml'
+        adb('shell','rm','-f',path)
+        adb('shell','uiautomator','dump',path)
+        try:
+            xml=ET.fromstring(adb('exec-out','cat',path))
+            if xml.tag=='hierarchy' and len(xml):
+                return xml
+        except (ET.ParseError,subprocess.CalledProcessError):
+            pass
+        time.sleep(1)
+    raise AssertionError('No fresh UI hierarchy after five attempts')
+
 def find(label):
     deadline=time.monotonic()+55
     last=[]
     scrolled=False
     while time.monotonic() < deadline:
         time.sleep(1)
-        adb('shell','uiautomator','dump','/sdcard/aura.xml')
-        raw=adb('exec-out','cat','/sdcard/aura.xml')
+        nodes=hierarchy()
         last=[]
-        for node in ET.fromstring(raw).iter('node'):
+        for node in nodes.iter('node'):
             value=node.get('text','')
             if value: last.append(value[:70])
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
@@ -49,8 +62,7 @@ find('Battery ·')
 print('Emulator passed launcher, Binder, JNI, time and battery reads')
 
 def input_field(index, value):
-    adb('shell','uiautomator','dump','/sdcard/aura.xml')
-    nodes=ET.fromstring(adb('exec-out','cat','/sdcard/aura.xml'))
+    nodes=hierarchy()
     fields=[n for n in nodes.iter('node') if n.get('class')=='android.widget.EditText' and n.get('package')=='dev.aura.os']
     l,t,r,b=map(int,re.findall(r'\d+',fields[index].get('bounds')))
     adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
