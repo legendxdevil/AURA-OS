@@ -36,33 +36,36 @@ private suspend fun classify(ctx: Context, query: String): String {
     require(size == 96)
     if (tokens.size > size) return "Too many tokens."
     val input = tokens.toLongArray().copyOf(size)
-    val started = SystemClock.elapsedRealtime()
-    val file = File.createTempFile("intent-", ".onnx",ctx.cacheDir)
-    try {
-        ctx.assets.open("intent/intent.onnx").use { src -> file.outputStream().use { src.copyTo(it) } }
-        currentCoroutineContext().ensureActive()
-        val env = OrtEnvironment.getEnvironment()
-        OrtSession.SessionOptions().use { options ->
-            options.setIntraOpNumThreads(2)
-            options.setInterOpNumThreads(1)
-            env.createSession(file.absolutePath,options).use { session ->
-                currentCoroutineContext().ensureActive()
-                OnnxTensor.createTensor(env,LongBuffer.wrap(input),longArrayOf(1,size.toLong())).use { ids ->
-                    val start = SystemClock.elapsedRealtime()
-                    session.run(mapOf("ids" to ids)).use { output ->
-                        val now = SystemClock.elapsedRealtime()
-                        val buf = (output[0] as OnnxTensor).floatBuffer
-                        require(buf.remaining() == size*9)
-                        val scores = FloatArray(9) { buf.get((tokens.size-1)*9+it) }
-                        val label = LabPolicy.label(query,scores)
-                        val winner = scores.indices.maxBy { scores[it] }
-                        if (query == "time batao") check(winner == meta.getInt("probe"))
-                        return "INT4 finished · $label\nInference ${now-start} ms · Total ${now-started} ms"
+    val lease = ModelResources.reserve(ctx) ?: return "Model busy or memory low. Local commands still work."
+    return lease.use { access ->
+        val started = SystemClock.elapsedRealtime()
+        val file = File.createTempFile("intent-", ".onnx",ctx.cacheDir)
+        try {
+            ctx.assets.open("intent/intent.onnx").use { src -> file.outputStream().use { src.copyTo(it) } }
+            currentCoroutineContext().ensureActive()
+            val env = OrtEnvironment.getEnvironment()
+            OrtSession.SessionOptions().use { options ->
+                options.setIntraOpNumThreads(access.threads)
+                options.setInterOpNumThreads(1)
+                env.createSession(file.absolutePath,options).use { session ->
+                    currentCoroutineContext().ensureActive()
+                    OnnxTensor.createTensor(env,LongBuffer.wrap(input),longArrayOf(1,size.toLong())).use { ids ->
+                        val start = SystemClock.elapsedRealtime()
+                        session.run(mapOf("ids" to ids)).use { output ->
+                            val now = SystemClock.elapsedRealtime()
+                            val buf = (output[0] as OnnxTensor).floatBuffer
+                            require(buf.remaining() == size*9)
+                            val scores = FloatArray(9) { buf.get((tokens.size-1)*9+it) }
+                            val label = LabPolicy.label(query,scores)
+                            val winner = scores.indices.maxBy { scores[it] }
+                            if (query == "time batao") check(winner == meta.getInt("probe"))
+                            "INT4 finished · $label\nInference ${now-start} ms · Total ${now-started} ms"
+                        }
                     }
                 }
             }
-        }
-    } finally { file.delete() }
+        } finally { file.delete() }
+    }
 }
 
 @Composable

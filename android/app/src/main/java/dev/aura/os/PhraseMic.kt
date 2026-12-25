@@ -32,7 +32,7 @@ object PhraseMic {
         var quiet = 0
         var over = false
         val engine = SpeakerEngine(ctx)
-        val stream = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,mono,encoding,maxOf(6400,size))
+        val stream = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,mono,encoding,maxOf(12800,size))
         try {
             stream.startRecording()
             check(stream.recordingState == AudioRecord.RECORDSTATE_RECORDING)
@@ -43,12 +43,12 @@ object PhraseMic {
             while (SystemClock.elapsedRealtime() < end) {
                 currentCoroutineContext().ensureActive()
                 if (SystemClock.elapsedRealtime() >= nextCheck) {
-                    check(allowed(ctx))
+                    check(allowed(ctx) && ModelResources.threads(ctx)>0)
                     nextCheck = SystemClock.elapsedRealtime()+1000
                 }
                 val n = stream.read(buffer,offset,buffer.size-offset,AudioRecord.READ_NON_BLOCKING)
                 check(n >= 0)
-                if (n == 0) { delay(40); continue }
+                if (n == 0) { delay(if (length == 0 && duration > 5000L) 100L else 40L); continue }
                 offset += n
                 if (offset != buffer.size) continue
                 offset = 0
