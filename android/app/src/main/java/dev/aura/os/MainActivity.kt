@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 class MainActivity : ComponentActivity() {
     private val vault by lazy { LocalVault(applicationContext) }
     private var plan by mutableStateOf<List<String>>(emptyList())
+    private var online by mutableStateOf<String?>(null)
     private var preview by mutableStateOf<String?>(null)
     private var memoryVisible by mutableStateOf(false)
     private var draft by mutableStateOf("")
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
         challenge = null
         plan = emptyList()
         pending = null
+        online = null
         preview = null
         memoryVisible = false
         answer = ""
@@ -213,7 +215,7 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     DevicePanel(reader != null && !busy && !listening, busy, answer, suggestion,
                         ::ask, choices, ::request, draft, { draft = it; suggestion = null },
-                        { answer = ""; memoryVisible = true }, { preview = draft }, challengeEnabled, {
+                        { answer = ""; memoryVisible = true }, { preview = draft }, { online = draft }, challengeEnabled, {
                             challengeEnabled = it
                             preferences.edit().putBoolean("challenge",it).apply()
                         }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
@@ -235,6 +237,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         confirmButton = { TextButton({ plan = emptyList() }) { Text("Discard steps") } })
+                    online?.let { CloudPanel(it) { online = null } }
                     preview?.let { prompt ->
                         AlertDialog(onDismissRequest = { preview = null },
                             title = { Text("Share this prompt?") },
@@ -270,7 +273,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestion: String?, ask: (String) -> Unit, choices: Map<Capability, Availability>, request: (Capability) -> Unit,
-    text: String, edit: (String) -> Unit, memory: () -> Unit, share: () -> Unit, challengeEnabled: Boolean, setChallenge: (Boolean) -> Unit, listening: Boolean, toggle: () -> Unit,
+    text: String, edit: (String) -> Unit, memory: () -> Unit, share: () -> Unit, cloud: () -> Unit, challengeEnabled: Boolean, setChallenge: (Boolean) -> Unit, listening: Boolean, toggle: () -> Unit,
     language: String, changeLanguage: () -> Unit) {
     Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -314,8 +317,11 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
             OutlinedButton(share, enabled = ready && text.isNotBlank()) { Text("Share prompt") }
         }
         val context = androidx.compose.ui.platform.LocalContext.current
-        OutlinedButton({ context.startActivity(Intent(context,WakeActivity::class.java)) },
-            enabled = !busy && !listening) { Text("Wake phrase") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ context.startActivity(Intent(context,WakeActivity::class.java)) },
+                enabled = !busy && !listening) { Text("Wake phrase") }
+            OutlinedButton(cloud, enabled=ready && text.isNotBlank()) { Text("Ask online") }
+        }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
             OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,

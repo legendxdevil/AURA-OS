@@ -24,7 +24,7 @@ def find(label):
             if value: last.append(value[:70])
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
                 return node.get('bounds')
-        if not scrolled and label in ('Memory','Share prompt','Wake phrase') and 'Ask AURA' in last:
+        if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online') and 'Ask AURA' in last:
             adb('shell','input','swipe','550','1080','550','730','450')
             scrolled=True
     raise AssertionError((label,last))
@@ -107,3 +107,14 @@ find('Stopped.')
 tap('Done')
 find('Device check')
 print('Wake settings opened and stopped without microphone permission')
+
+fresh()
+input_field(0,'battery')
+tap('Ask AURA')
+find('Battery ·')
+tap('Ask online')
+find('Claude')
+tap('Claude')
+tap('Close')
+find('Battery ·')
+print('Cloud preview closed without sending or replacing the local result')

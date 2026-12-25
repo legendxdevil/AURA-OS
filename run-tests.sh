@@ -12,3 +12,4 @@ python3 -B tests/stage_test.py
 python3 -B tests/rom_build_test.py
 python3 -B training/intent_model.py
 python3 -B training/speaker_test.py
+python3 -B gateway/test_relay.py
