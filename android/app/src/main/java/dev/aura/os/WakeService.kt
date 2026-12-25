@@ -38,7 +38,7 @@ class WakeService : Service() {
                         PhraseMic.listen(applicationContext,60000L) { WakeMatch.matches(templates,it) } != null
                     }
                     ensureActive()
-                    val open = PendingIntent.getActivity(this@WakeService,2,Intent(this@WakeService,AssistantEntry::class.java),
+                    val open = PendingIntent.getActivity(this@WakeService,2,Intent(this@WakeService,AssistantEntry::class.java).setAction(Intent.ACTION_ASSIST),
                         PendingIntent.FLAG_IMMUTABLE)
                     if (hit) manager.notify(32,Notification.Builder(this@WakeService,channel)
                         .setSmallIcon(R.drawable.ic_tile).setContentTitle("Open AURA")
