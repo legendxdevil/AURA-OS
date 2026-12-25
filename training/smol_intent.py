@@ -19,9 +19,10 @@ torch.set_num_threads(2)
 raw = (ROOT/"commands.json").read_bytes()
 sets = split(json.loads(raw))
 extra = (ROOT/"smol_examples.json").read_bytes()
-corpus = json.loads(extra)
+safety = (ROOT/"safety_cases.json").read_bytes()
+corpus = {**json.loads(extra),**json.loads(safety)}
 known = {" ".join(x.lower().split()) for group in json.loads(raw).values() for x in group}
-for section in ("extra","holdout"):
+for section in ("extra","holdout","more","blind"):
     assert set(corpus[section]) == set(LABELS)
     for items in corpus[section].values():
         for text in items:
@@ -59,7 +60,8 @@ def examples(group):
 def evaluate(model,tok,ids,holdout=False):
     model.eval()
     rows = []
-    for q,actual in (additional("holdout") if holdout else examples("validation")):
+    group = "blind" if holdout == "blind" else "holdout"
+    for q,actual in (additional(group) if holdout else examples("validation")):
         prob = logits(model,tok,ids,[q])[0].softmax(-1)
         predicted = int(prob.argmax())
         rows.append(dict(query=q,expected=LABELS[actual],prediction=LABELS[predicted],
@@ -77,15 +79,17 @@ def main():
         report = json.loads((OUT/"report.json").read_text())
         result = evaluate(model,tok,ids)
         assert evaluate(model,tok,ids,True) == report["holdout_after"]
+        assert evaluate(model,tok,ids,"blind") == report["blind_after"]
         assert result == report["after"], "Adapter reload mismatch"
         print("Saved adapter reproduced all validation predictions")
         return
     before = evaluate(base,tok,ids)
     holdout_before = evaluate(base,tok,ids,True)
+    blind_before = evaluate(base,tok,ids,"blind")
     model = get_peft_model(base,LoraConfig(r=8,lora_alpha=16,lora_dropout=0.05,
         target_modules=["q_proj","v_proj","o_proj"],layers_to_transform=list(range(base.config.num_hidden_layers-16,base.config.num_hidden_layers)),task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
-    train = examples("train")+additional("extra")
+    train = examples("train")+additional("extra")+additional("more")
     opt = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),lr=0.00065)
     model.train()
     for epoch in range(6):
@@ -105,10 +109,10 @@ def main():
     after = evaluate(model,tok,ids)
     model.save_pretrained(OUT, safe_serialization=True)
     report = dict(base=MODEL,revision=os.environ["REVISION"],train=len(train),labels=LABELS,
-                  words=WORDS,prefix=PREFIX,dataset_sha256=sha256(raw+extra).hexdigest(),before=before,after=after,
-                  holdout_before=holdout_before,holdout_after=evaluate(model,tok,ids,True),release_approved=False)
+                  words=WORDS,prefix=PREFIX,dataset_sha256=sha256(raw+extra+safety).hexdigest(),before=before,after=after,
+                  holdout_before=holdout_before,holdout_after=evaluate(model,tok,ids,True),blind_before=blind_before,blind_after=evaluate(model,tok,ids,"blind"),release_approved=False)
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    for key in ("before","after","holdout_before","holdout_after"):
+    for key in ("before","after","holdout_before","holdout_after","blind_before","blind_after"):
         print(key,{k:v for k,v in report[key].items() if k!="rows"})
 
 if __name__=="__main__":

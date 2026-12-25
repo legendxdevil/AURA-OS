@@ -1,7 +1,7 @@
 name: Pretrained intent experiment
 on:
   push:
-    paths: ['training/smol_intent.py', '.github/workflows/smol.yml']
+    paths: ['training/smol_intent.py', 'training/safety_cases.json', 'training/commands.json', 'training/smol_examples.json', '.github/workflows/smol.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,4 +52,4 @@ jobs:
           name: AURA-intent-research
           path: out/smol-intent/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
