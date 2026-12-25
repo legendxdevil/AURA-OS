@@ -1,0 +1,27 @@
+name: ROM build host preflight
+on:
+  push:
+    paths: ['.github/workflows/rom-host.yml', 'tools/host_capacity.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Measure this repository's Linux runner before downloading Android
+        run: |
+          python3 tools/host_capacity.py | tee capacity.json
+          echo '### Clean PixelOS build requirements' >> "$GITHUB_STEP_SUMMARY"
+          echo 'A successful check only means the measurements were recorded.' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat capacity.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-runner-capacity
+          path: capacity.json
