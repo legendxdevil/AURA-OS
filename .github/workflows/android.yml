@@ -33,6 +33,30 @@ jobs:
           gradle-version: '8.9'
       - name: Verify and stage offline speaker weights
         run: python3 tools/speaker_model.py --android
+      - name: Locate pinned debug-only research model
+        id: lab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51725519563/artifacts" > "$RUNNER_TEMP/models.json"
+          if jq -e '.artifacts[] | select(.id == 17825570496 and .expired == false)' "$RUNNER_TEMP/models.json" >/dev/null; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Experiment expired. Building without the optional lab."
+          fi
+      - uses: actions/download-artifact@v5
+        if: steps.lab.outputs.available == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51725519563
+          name: AURA-intent-mobile
+          path: android/app/src/debug/assets/intent
+      - name: Check model and vocabulary
+        if: steps.lab.outputs.available == 'true'
+        working-directory: android/app/src/debug/assets/intent
+        run: |
+          echo 'f956a7abf05586be6ac0e577cdd2d61e3f8696522b060343629c69739fe9e1a2  intent.onnx' | sha256sum -c -
+          echo '43c95dc389918a3616127c6f3d90e37061762c37b787e83c921d00054d036647  tokens.json' | sha256sum -c -
       - name: Build Kotlin, AIDL and JNI and run unit tests
         working-directory: android
         run: gradle --no-daemon --console=plain :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
@@ -44,6 +68,7 @@ jobs:
               with ZipFile(f'android/app/build/outputs/apk/{variant}/{filename}.apk') as apk:
                   for name in ['assets/speaker.onnx','assets/ECAPA-LICENSE.txt','assets/ECAPA-NOTICE.txt','classes.dex','AndroidManifest.xml','lib/arm64-v8a/libaura.so','lib/x86_64/libaura.so']:
                       assert apk.getinfo(name).file_size > 0, name
+                  assert ('assets/intent/intent.onnx' in apk.namelist()) == (variant=='debug' and '${{ steps.lab.outputs.available }}'=='true')
                   assert apk.testzip() is None
           PY
       - uses: actions/upload-artifact@v4

@@ -322,6 +322,7 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
                 enabled = !busy && !listening) { Text("Wake phrase") }
             OutlinedButton(cloud, enabled=ready && text.isNotBlank()) { Text("Ask online") }
         }
+        IntentLab(!busy && !listening)
         AssistantRoleButton(!busy && !listening)
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->

@@ -37,7 +37,7 @@ def find(label):
             if value: last.append(value[:70])
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
                 return node.get('bounds')
-        if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online') and 'Ask AURA' in last:
+        if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online','Intent lab') and 'Ask AURA' in last:
             adb('shell','input','swipe','550','1080','550','730','450')
             scrolled=True
     print(adb('shell','dumpsys','activity','activities')[:1600])
@@ -140,3 +140,15 @@ find('Device check')
 tap('Time')
 find('Local time')
 print('Assistant entry ignored caller text and opened the local panel')
+
+from zipfile import ZipFile
+with ZipFile(sys.argv[2]) as apk:
+    if 'assets/intent/intent.onnx' in apk.namelist():
+        fresh()
+        tap('Intent lab')
+        find('Offline intent lab')
+        tap('Run INT4')
+        find('INT4 finished')
+        tap('Close lab')
+        find('Device check')
+        print('INT4 intent probe agrees with the host runtime')
