@@ -18,6 +18,19 @@ set_seed(17)
 torch.set_num_threads(2)
 raw = (ROOT/"commands.json").read_bytes()
 sets = split(json.loads(raw))
+extra = (ROOT/"smol_examples.json").read_bytes()
+corpus = json.loads(extra)
+known = {" ".join(x.lower().split()) for group in json.loads(raw).values() for x in group}
+for section in ("extra","holdout"):
+    assert set(corpus[section]) == set(LABELS)
+    for items in corpus[section].values():
+        for text in items:
+            key = " ".join(text.lower().split())
+            assert key and key not in known, key
+            known.add(key)
+
+def additional(section):
+    return [(q,LABELS.index(k)) for k,items in corpus[section].items() for q in items]
 
 def load(path):
     tokenizer = AutoTokenizer.from_pretrained(path,local_files_only=True)
@@ -43,10 +56,10 @@ def examples(group):
     return [(r['messages'][1]['content'], LABELS.index(r['messages'][2]['tool_calls'][0]['function']['arguments']['intent'])) for r in sets[group]]
 
 @torch.no_grad()
-def evaluate(model,tok,ids):
+def evaluate(model,tok,ids,holdout=False):
     model.eval()
     rows = []
-    for q,actual in examples("validation"):
+    for q,actual in (additional("holdout") if holdout else examples("validation")):
         prob = logits(model,tok,ids,[q])[0].softmax(-1)
         predicted = int(prob.argmax())
         rows.append(dict(query=q,expected=LABELS[actual],prediction=LABELS[predicted],
@@ -63,17 +76,19 @@ def main():
         model = PeftModel.from_pretrained(base,str(OUT),local_files_only=True)
         report = json.loads((OUT/"report.json").read_text())
         result = evaluate(model,tok,ids)
+        assert evaluate(model,tok,ids,True) == report["holdout_after"]
         assert result == report["after"], "Adapter reload mismatch"
         print("Saved adapter reproduced all validation predictions")
         return
     before = evaluate(base,tok,ids)
+    holdout_before = evaluate(base,tok,ids,True)
     model = get_peft_model(base,LoraConfig(r=8,lora_alpha=16,lora_dropout=0.05,
-        target_modules=["q_proj","v_proj"],layers_to_transform=list(range(base.config.num_hidden_layers-10,base.config.num_hidden_layers)),task_type="CAUSAL_LM"))
+        target_modules=["q_proj","v_proj","o_proj"],layers_to_transform=list(range(base.config.num_hidden_layers-16,base.config.num_hidden_layers)),task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
-    train = examples("train")
-    opt = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),lr=0.0004)
+    train = examples("train")+additional("extra")
+    opt = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),lr=0.00065)
     model.train()
-    for epoch in range(5):
+    for epoch in range(6):
         random.shuffle(train)
         total = 0.
         for i in range(0,len(train),4):
@@ -90,10 +105,10 @@ def main():
     after = evaluate(model,tok,ids)
     model.save_pretrained(OUT, safe_serialization=True)
     report = dict(base=MODEL,revision=os.environ["REVISION"],train=len(train),labels=LABELS,
-                  words=WORDS,prefix=PREFIX,dataset_sha256=sha256(raw).hexdigest(),before=before,after=after,
-                  release_approved=False)
+                  words=WORDS,prefix=PREFIX,dataset_sha256=sha256(raw+extra).hexdigest(),before=before,after=after,
+                  holdout_before=holdout_before,holdout_after=evaluate(model,tok,ids,True),release_approved=False)
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    for key in ("before","after"):
+    for key in ("before","after","holdout_before","holdout_after"):
         print(key,{k:v for k,v in report[key].items() if k!="rows"})
 
 if __name__=="__main__":

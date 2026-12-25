@@ -35,7 +35,7 @@ jobs:
           import os
           from huggingface_hub import HfApi, snapshot_download
           name = "HuggingFaceTB/SmolLM2-135M-Instruct"
-          info = HfApi().model_info(name)
+          info = HfApi().model_info(name,revision="12fd25f77366fa6b3b4b768ec3050bf629380bac")
           assert info.card_data.license == "apache-2.0" and not info.gated
           print("Model revision",info.sha,flush=True)
           snapshot_download(name,revision=info.sha,local_dir="local-models/smol",

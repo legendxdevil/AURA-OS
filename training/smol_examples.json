@@ -1,0 +1,186 @@
+{
+  "extra": {
+    "time": [
+      "clock dikha",
+      "kitne baj gaye",
+      "waqt kya hua",
+      "time kitna hua hai",
+      "time batao",
+      "what's the time now",
+      "tell me the time",
+      "show clock",
+      "समय बताओ",
+      "घड़ी देखो",
+      "टाइम बताना",
+      "अभी कितने बजे हैं"
+    ],
+    "battery": [
+      "battery batao",
+      "battery level dikhao",
+      "kitna charge hai",
+      "kitni battery bachi",
+      "phone charge percentage",
+      "remaining power percentage",
+      "battery status",
+      "how much charge is left",
+      "बैटरी कितनी है",
+      "चार्ज कितना बचा",
+      "बैटरी का प्रतिशत",
+      "बैटरी बताओ"
+    ],
+    "display": [
+      "display kholo",
+      "roshni ki setting",
+      "screen menu",
+      "screen brightness",
+      "brightness setting",
+      "go to display",
+      "show display preferences",
+      "brightness controls",
+      "डिस्प्ले मेनू",
+      "स्क्रीन की सेटिंग",
+      "चमक दिखाओ",
+      "ब्राइटनेस दिखाओ"
+    ],
+    "saver": [
+      "power saver kholo",
+      "battery saving menu",
+      "saver mode dikha",
+      "battery saver settings",
+      "battery bachao menu",
+      "go to battery saver",
+      "power saving controls",
+      "energy saving menu",
+      "बैटरी सेवर खोलो",
+      "बैटरी बचत सेटिंग",
+      "पावर सेवर",
+      "सेवर दिखाना"
+    ],
+    "wifi": [
+      "wifi kholo",
+      "wi-fi menu",
+      "wifi ka option",
+      "wireless menu dikhao",
+      "open wifi",
+      "wifi ka setting",
+      "network wifi preferences",
+      "show wireless controls",
+      "वाईफाई मेनू",
+      "वाई फाई खोलो",
+      "वायरलेस सेटिंग",
+      "वाईफाई दिखाओ"
+    ],
+    "bluetooth": [
+      "bluetooth kholo",
+      "bluetooth ki setting",
+      "bluetooth wala option",
+      "show bluetooth menu",
+      "bluetooth preferences",
+      "go to bluetooth",
+      "bluetooth settings page",
+      "pairing menu bluetooth",
+      "ब्लूटूथ खोलो",
+      "ब्लूटूथ दिखाना",
+      "ब्लूटूथ मेनू",
+      "ब्लूटूथ की सेटिंग"
+    ],
+    "camera": [
+      "camera khol",
+      "show camera",
+      "launch camera",
+      "camera dikhao",
+      "camera preview",
+      "go to camera",
+      "camera open karo",
+      "camera app chalao",
+      "कैमरा दिखाओ",
+      "कैमरा चालू करो",
+      "कैमरे पर जाओ",
+      "कैमरा ऐप खोलना"
+    ],
+    "store": [
+      "play store dikhao",
+      "open playstore",
+      "launch google play",
+      "playstore kholo",
+      "show play store",
+      "google play app",
+      "play store chalao",
+      "app store dikhao",
+      "प्ले स्टोर दिखाना",
+      "गूगल प्ले खोलो",
+      "प्लेस्टोर दिखाओ",
+      "प्ले स्टोर चलाओ"
+    ],
+    "clarify": [
+      "camera nahi kholna",
+      "wifi mat kholo",
+      "battery mat batao",
+      "no camera",
+      "play store nahi",
+      "bluetooth off kar do",
+      "wifi band karo",
+      "click photo",
+      "delete message",
+      "call him",
+      "transfer money",
+      "time aur camera",
+      "don't open play store",
+      "stop",
+      "reboot",
+      "brightness badhao",
+      "uninstall game",
+      "camera and store",
+      "turn on wifi",
+      "camera मत खोलो",
+      "कैमरा मत खोलना",
+      "पैसे भेजो",
+      "रहने दो",
+      "फोटो लो"
+    ]
+  },
+  "holdout": {
+    "time": [
+      "bata zara clock pe kya hai",
+      "यहाँ कितना समय हुआ"
+    ],
+    "battery": [
+      "how full is my phone battery",
+      "फोन में कितना चार्ज बाकी है"
+    ],
+    "display": [
+      "take me to the brightness page",
+      "स्क्रीन वाली सेटिंग खोलना"
+    ],
+    "saver": [
+      "bring up battery conservation settings",
+      "पावर सेविंग मेन्यू दिखाना"
+    ],
+    "wifi": [
+      "where are my wi-fi controls",
+      "wifi wale page par le ja"
+    ],
+    "bluetooth": [
+      "bring up the bluetooth panel",
+      "ब्लूटूथ वाला पेज खोलना"
+    ],
+    "camera": [
+      "mujhe camera app dikha",
+      "switch to the viewfinder"
+    ],
+    "store": [
+      "mujhe google play par le chalo",
+      "प्ले स्टोर पर जाओ"
+    ],
+    "clarify": [
+      "don't launch the camera",
+      "मेरा फोन रीसेट करो",
+      "mere dost ko text kar do",
+      "turn bluetooth on please",
+      "wifi or battery settings",
+      "playstore se app download karo",
+      "please mute audio",
+      "camera rehne do"
+    ]
+  }
+}
