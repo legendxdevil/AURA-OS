@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val vault by lazy { LocalVault(applicationContext) }
+    private var plan by mutableStateOf<List<String>>(emptyList())
     private var preview by mutableStateOf<String?>(null)
     private var memoryVisible by mutableStateOf(false)
     private var draft by mutableStateOf("")
@@ -73,6 +74,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         challenge = null
+        plan = emptyList()
+        pending = null
         preview = null
         memoryVisible = false
         answer = ""
@@ -149,6 +152,13 @@ class MainActivity : ComponentActivity() {
 
     private fun ask(text: String) {
         suggestion = null
+        if (busy || listening) return
+        val steps = TaskPlan.parse(text)
+        if (steps != null && steps.any { Capabilities.match(it) != null }) {
+            answer = ""
+            plan = steps
+            return
+        }
         Capabilities.match(text)?.let { request(it); return }
         val api = reader ?: return
         if (busy) return
@@ -161,7 +171,7 @@ class MainActivity : ComponentActivity() {
                 try { vault.read()[lookup] ?: "No saved entry for that label." }
                 catch (_: Exception) { "Private memory unavailable." }
             } else try {
-                OfflineIntent.reads(text).joinToString("\n") { api.read(it) ?: getString(R.string.unavailable) }
+                (steps ?: OfflineIntent.reads(text)).joinToString("\n") { api.read(it) ?: getString(R.string.unavailable) }
             }
                 catch (_: RemoteException) { getString(R.string.unavailable) }
                 catch (_: SecurityException) { getString(R.string.unavailable) }
@@ -206,6 +216,24 @@ class MainActivity : ComponentActivity() {
                             challengeEnabled = it
                             preferences.edit().putBoolean("challenge",it).apply()
                         }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                    if (plan.isNotEmpty()) AlertDialog(
+                        onDismissRequest = { plan = emptyList() },
+                        title = { Text("Review steps") },
+                        text = {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                Text("Run one step at a time. Leaving AURA clears this list.")
+                                plan.forEachIndexed { index, step ->
+                                    OutlinedButton(onClick = {
+                                        plan = plan.drop(1)
+                                        ask(step)
+                                    }, enabled = index == 0 && !busy && reader != null) {
+                                        Text("Step ${index+1} · $step")
+                                    }
+                                }
+                                if (answer.isNotBlank()) Text(answer)
+                            }
+                        },
+                        confirmButton = { TextButton({ plan = emptyList() }) { Text("Discard steps") } })
                     preview?.let { prompt ->
                         AlertDialog(onDismissRequest = { preview = null },
                             title = { Text("Share this prompt?") },

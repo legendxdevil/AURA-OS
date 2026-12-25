@@ -83,3 +83,18 @@ find('Choose app')
 tap('Cancel')
 find('No saved entry')
 print('Share preview canceled without leaving AURA')
+
+def fresh():
+    adb('shell','am','force-stop','dev.aura.os')
+    adb('shell','am','start','-W','-n','dev.aura.os/.MainActivity')
+    find('Device check')
+
+fresh()
+input_field(0,'time%sphir%scamera%skholo')
+tap('Ask AURA')
+find('Review steps')
+tap('Step 1')
+find('Local time')
+tap('Discard steps')
+find('Device check')
+print('Offline plan ran the selected read and discarded the camera step')
