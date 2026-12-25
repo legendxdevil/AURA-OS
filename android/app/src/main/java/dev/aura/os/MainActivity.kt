@@ -28,6 +28,9 @@ class MainActivity : ComponentActivity() {
     private var plan by mutableStateOf<List<String>>(emptyList())
     private var online by mutableStateOf<String?>(null)
     private var preview by mutableStateOf<String?>(null)
+    private val contextNote = NoteDialogState()
+    private var editNote by mutableStateOf<NoteDialogState.Edit?>(null)
+    private fun now() = android.os.SystemClock.elapsedRealtime()
     private var memoryVisible by mutableStateOf(false)
     private var draft by mutableStateOf("")
     private var listening by mutableStateOf(false)
@@ -80,7 +83,10 @@ class MainActivity : ComponentActivity() {
         pending = null
         online = null
         preview = null
+        contextNote.reset()
+        editNote = null
         memoryVisible = false
+        if (contextNote.isNote(draft)) draft = ""
         answer = ""
         generation++
         busy = false
@@ -153,10 +159,49 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun confirmNote(change: NoteDialogState.Edit) {
+        if (change !== editNote || busy || listening) return
+        editNote=null
+        draft=""
+        answer=""
+        contextNote.reset()
+        val token = generation
+        if (!change.valid(now())) { answer="Confirmation expired."; return }
+        busy=true
+        worker.execute {
+            val ok=runCatching {
+                check(change.valid(now()))
+                vault.change(change.label,change.value)
+            }.isSuccess
+            runOnUiThread {
+                if (token == generation) {
+                    if (ok && change.value!=null) contextNote.focus(change.label,now())
+                    busy=false
+                    answer=when {
+                        !ok -> "Could not change private memory. Check the lock and available space."
+                        change.value==null -> "Entry removed."
+                        else -> "Entry saved. Try phir batao."
+                    }
+                }
+            }
+        }
+    }
+
     private fun ask(text: String) {
         suggestion = null
         if (busy || listening) return
-        val steps = TaskPlan.parse(text)
+        contextNote.edit(text,now())?.let {
+            editNote=it
+            answer=""
+            return
+        }
+        val lookup = contextNote.lookup(text,now())
+        if (contextNote.isNote(text) && lookup==null) {
+            answer="Specify one label. Try remember city as Jaipur or recall city."
+            return
+        }
+        if (lookup==null) contextNote.reset()
+        val steps = if (lookup==null) TaskPlan.parse(text) else null
         if (steps != null && steps.any { Capabilities.match(it) != null }) {
             answer = ""
             plan = steps
@@ -169,9 +214,9 @@ class MainActivity : ComponentActivity() {
         busy = true
         answer = ""
         worker.execute {
-            val lookup = MemoryRule.lookup(text)
+            var found=false
             val result = if (lookup != null) {
-                try { vault.read()[lookup] ?: "No saved entry for that label." }
+                try { vault.read()[lookup]?.also { found=true } ?: "No saved entry for that label." }
                 catch (_: Exception) { "Private memory unavailable." }
             } else try {
                 (steps ?: OfflineIntent.reads(text)).joinToString("\n") { api.read(it) ?: getString(R.string.unavailable) }
@@ -181,6 +226,9 @@ class MainActivity : ComponentActivity() {
             val hint = if (lookup == null && result == getString(R.string.unsupported)) OfflineIntent.suggest(text) else null
             runOnUiThread {
                 if (token == generation) {
+                    if (lookup!=null) {
+                        if (found) contextNote.focus(lookup,now()) else contextNote.reset()
+                    }
                     suggestion = if (text == draft) hint else null
                     answer = result
                     busy = false
@@ -215,10 +263,29 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     DevicePanel(reader != null && !busy && !listening, busy, answer, suggestion,
                         ::ask, choices, ::request, draft, { draft = it; suggestion = null },
-                        { answer = ""; memoryVisible = true }, { preview = draft }, { online = draft }, challengeEnabled, {
+                        { contextNote.reset(); answer = ""; memoryVisible = true }, { preview = draft }, { online = draft }, challengeEnabled, {
                             challengeEnabled = it
                             preferences.edit().putBoolean("challenge",it).apply()
                         }, listening, ::toggleMic, language, { language = if (language == "en-IN") "hi-IN" else "en-IN" })
+                    editNote?.let { change ->
+                        LaunchedEffect(change) {
+                            kotlinx.coroutines.delay(30000L)
+                            if (editNote===change) { editNote=null; answer="Confirmation expired." }
+                        }
+                        AlertDialog(onDismissRequest={ editNote=null },
+                            title={ Text(if (change.value==null) "Delete one entry?" else "Save private entry?") },
+                            text={ Column(Modifier.verticalScroll(rememberScrollState())) {
+                                Text(change.label,style=MaterialTheme.typography.titleMedium)
+                                change.value?.let {
+                                    Text(it)
+                                    Text("Replaces any existing value for this label on this device.")
+                                }
+                            } },
+                            confirmButton={ TextButton({ confirmNote(change) }) {
+                                Text(if(change.value==null) "Confirm deletion" else "Save entry")
+                            } },
+                            dismissButton={ TextButton({ editNote=null }) { Text("Cancel") } })
+                    }
                     if (plan.isNotEmpty()) AlertDialog(
                         onDismissRequest = { plan = emptyList() },
                         title = { Text("Review steps") },
@@ -324,6 +391,7 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
         }
         IntentLab(!busy && !listening)
         AssistantRoleButton(!busy && !listening)
+        AddAuraTile(!busy && !listening)
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
             OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,

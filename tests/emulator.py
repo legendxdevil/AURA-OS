@@ -37,7 +37,7 @@ def find(label):
             if value: last.append(value[:70])
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
                 return node.get('bounds')
-        if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online','Intent lab') and 'Ask AURA' in last:
+        if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online','Intent lab','Add Quick Settings tile') and 'Ask AURA' in last:
             adb('shell','input','swipe','360','810','360','495','450')
             scrolled=True
     print(adb('shell','dumpsys','activity','activities')[:1600])
@@ -156,3 +156,26 @@ with ZipFile(sys.argv[2]) as apk:
         tap('Close lab')
         find('Device check')
         print('INT4 intent probe agrees with the host runtime')
+
+fresh()
+input_field(0,'remember%scity%sas%sJaipur')
+tap('Ask AURA')
+find('Save private entry?')
+tap('Save entry')
+find('Entry saved')
+input_field(0,'phir%sbatao')
+tap('Ask AURA')
+find('Jaipur')
+print('Confirmed note save and context-dependent lookup passed')
+fresh()
+input_field(0,'forget%scity')
+tap('Ask AURA')
+find('Delete one entry?')
+tap('Cancel')
+tap('Ask AURA')
+tap('Confirm deletion')
+find('Entry removed')
+print('Cancel and explicit single-note deletion passed')
+fresh()
+find('Add Quick Settings tile')
+print('SystemUI tile request control available')

@@ -35,7 +35,7 @@ fun MemoryPanel(vault: LocalVault, close: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Only on this device. Use recall followed by a label. Do not store passwords or codes.")
+                Text("Try “remember city as Jaipur”, “recall city” or “forget city”. Say “phir batao” within 90 seconds to repeat. Avoid passwords and codes.")
                 OutlinedTextField(name,{ name=it.take(40) },label={Text("Label")},singleLine=true,enabled=!working)
                 OutlinedTextField(value,{ value=it.take(160) },label={Text("Value")},singleLine=true,enabled=!working)
                 Button(onClick={ val n=name; val v=value; run { vault.change(n,v) } },
