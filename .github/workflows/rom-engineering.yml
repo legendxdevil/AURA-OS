@@ -1,0 +1,54 @@
+name: AURA sweet engineering build
+on:
+  workflow_dispatch:
+    inputs:
+      android_run:
+        description: Successful main branch Android preview run ID for the reviewed stage
+        required: true
+        type: string
+      build:
+        description: Run the local image and full OTA build after preflight
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aura-sweet-engineering
+  cancel-in-progress: false
+jobs:
+  engineering:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, aura-rom]
+    timeout-minutes: 900
+    env:
+      ANDROID_ROOT: ${{ vars.AURA_ANDROID_ROOT }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check dedicated checkout and source workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.android_run }}
+        run: |
+          set -euo pipefail
+          [[ "$ANDROID_ROOT" = /* && -f "$ANDROID_ROOT/build/envsetup.sh" ]]
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/aura-source.json"
+          jq -e '.conclusion=="success" and .head_branch=="main" and .event=="push" and .path==".github/workflows/android.yml"' "$RUNNER_TEMP/aura-source.json" >/dev/null
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.android_run }}
+          name: AURA-sweet-product-inputs
+          path: stage
+      - name: Validate product provenance and PixelOS state
+        run: |
+          set -euo pipefail
+          grep -Fx "Source commit $(jq -r .head_sha "$RUNNER_TEMP/aura-source.json")" stage/BUILD.txt
+          python3 -B tools/rom_build.py stage --checkout "$ANDROID_ROOT"
+      - name: Build user images and inspect the local OTA
+        if: inputs.build
+        run: python3 -B tools/rom_build.py stage --checkout "$ANDROID_ROOT" --build --ota

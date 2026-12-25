@@ -1,4 +1,17 @@
-# AURA 0.12-dev · offline intent and voice experiments
+# AURA 0.13-dev
+
+The [calibration experiment](https://github.com/legendxdevil/AURA-OS/actions/runs/51730886648) fitted a nine-score adjustment on the original 284 training prompts. The INT4 model remains confined to debug builds. Only one native model may hold an inference lease at once. The current policy pauses new model sessions when Android reports low memory or less than 320 MiB above its low-memory threshold. It uses one worker below 768 MiB of headroom and two otherwise. Idle wake capture polls less often. These thresholds are engineering choices pending Redmi measurements.
+
+| CPU evaluation | Original INT4 | Smaller quantization blocks | Calibrated original |
+|---|---:|---:|---:|
+| Validation | 15/20 | 14/20 | 17/20 |
+| Holdout | 17/24 | 20/24 | 17/24 |
+| Previously new prompts | 34/40 | 34/40 | 35/40 |
+| Mobile comparison | 35/40 | 34/40 | 36/40 |
+
+The calibrated model is 95,526,931 bytes and scored 105/124 across these development sets. It incorrectly suggested actions for three clarification requests on the mobile comparison, up from two. No claim of production safety or phone accuracy follows. Only 62/124 prompts used words available in the debug lexicon before additional policy checks. The [alternative export](https://github.com/legendxdevil/AURA-OS/actions/runs/51730530749) is larger and scored lower overall. GitHub Actions now checks calibrated artifact 17827725670. Reproduction requires the adapter, original INT4 artifact and the pinned base. Update expired run IDs, review scores and re-pin digests together.
+
+## Historical AURA 0.12-dev · offline intent and voice experiments
 
 ## Mobile inference
 
@@ -12,7 +25,7 @@ The [third training run](https://github.com/legendxdevil/AURA-OS/actions/runs/51
 
 These are CPU results using full tokenization. They do not measure accuracy on Android. The debug lab only knows words from training and rejects additional inputs before inference. Its optional labels require a 0.90 score within the nine choices and agreement with the local classifier or an exact canonical command. Scores are not calibrated probabilities. Try **Intent lab** → **Run INT4** to check the offline example and see elapsed times. The [API 35 emulator](https://github.com/legendxdevil/AURA-OS/actions/runs/51727255701) reproduced the host's top label for the default probe. This screen cannot initiate a device action. The release app does not bundle this intent model.
 
-The mobile workflow downloads the adapter from run 51724388189. The Android workflow checks SHA-256 of the model and token map from artifact 17825570496 before including it in debug assets. The experiments have 30-day artifact retention. After expiration, regenerate the training artifact, update the mobile workflow run ID, rerun export and review the new checksums and metrics before refreshing the Android pins. The lab is optional. For a local debug build, place reviewed intent.onnx, tokens.json, LICENSE and NOTICE under android/app/src/debug/assets/intent before assembly. Do not import arbitrary models.
+The mobile workflow downloads the adapter from run 51724388189. The original Android workflow checked SHA-256 of the model and token map from artifact 17825570496 before including it in debug assets. The experiments have 30-day artifact retention. After expiration, regenerate the training artifact, update the mobile workflow run ID, rerun export and review the new checksums and metrics before refreshing the Android pins. The lab is optional. For a local debug build, place reviewed intent.onnx, tokens.json, LICENSE and NOTICE under android/app/src/debug/assets/intent before assembly. Do not import arbitrary models.
 
 ## Duplicate voice checks
 

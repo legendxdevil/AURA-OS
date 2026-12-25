@@ -1,6 +1,12 @@
-# AURA OS | Engineering preview 0.12-dev
+# AURA OS | Engineering preview 0.13-dev
 
 AURA targets a separate Redmi Note 10 Pro. The repository contains an Android app, native command policy, device source pins and PixelOS product staging tools. **The product inputs are not a flashable ROM.** Keep the stock personal phone out of all integration tests.
+
+## 0.13-dev
+
+[Runner measurements](https://github.com/legendxdevil/AURA-OS/actions/runs/51733193656) show that the standard runner cannot hold the full PixelOS checkout. [Dedicated host setup and build gates](docs/ROM.md) describe the private runner workflow. There is no verified installable ROM yet.
+
+The preview adds a Quick Settings tile request, adaptive native model scheduling and confirmed note changes. Try `remember city as Jaipur` and confirm. Follow up with `phir batao` within 90 seconds or use `recall city` later. Use `forget city` to review the single deletion. The temporary reference clears on pause. Save and delete prompts expire after 30 seconds. AURA sends no notes to the cloud automatically.
 
 ## What runs
 
