@@ -18,4 +18,4 @@
 
 ## Distribution checklist
 
-This repository has no project-wide license. Before distributing a build, review each upstream license and required notices, including model conversions, kernel sources, vendor blobs, firmware and Google packages. A revision pin or working download does not grant redistribution rights. Keep signing secrets and private enrollment data out of source and build artifacts.
+Original AURA code is licensed under [Apache 2.0](../LICENSE) unless marked otherwise. Preserve [NOTICE](../NOTICE) and applicable third-party notices. This license does not relicense PixelOS, kernel sources, model weights, firmware, Google packages or vendor files. Before distributing a build, review each upstream license and required notices, including model conversions, kernel sources, vendor blobs, firmware and Google packages. A revision pin or working download does not grant redistribution rights. Keep signing secrets and private enrollment data out of source and build artifacts.

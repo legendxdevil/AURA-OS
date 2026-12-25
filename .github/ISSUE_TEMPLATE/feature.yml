@@ -1,0 +1,30 @@
+name: Feature request
+description: Propose a specific change to AURA.
+title: '[Feature] '
+body:
+- type: markdown
+  attributes:
+    value: Use a disposable emulator or separate test device. Keep the bootloader unchanged. Never post credentials,
+      IMEI, recordings, personal notes or security reports. See [SECURITY.md](https://github.com/legendxdevil/AURA-OS/blob/main/SECURITY.md).
+- type: textarea
+  id: problem
+  attributes:
+    label: User need
+    description: Describe the task you cannot complete today.
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed behavior
+    description: Include an example and describe confirmation or cancellation.
+  validations:
+    required: true
+- type: textarea
+  id: checks
+  attributes:
+    label: How to verify
+    description: What should work offline, while locked and with permissions denied?
+  validations:
+    required: true
+

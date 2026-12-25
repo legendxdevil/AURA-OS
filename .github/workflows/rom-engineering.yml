@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   engineering:
-    if: github.ref == 'refs/heads/main'
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, x64, aura-rom]
     timeout-minutes: 900
     env:

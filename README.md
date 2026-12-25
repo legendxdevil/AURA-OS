@@ -48,6 +48,18 @@ Open the [verified Android run](https://github.com/legendxdevil/AURA-OS/actions/
 | [AURA-preview-apks](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719/artifacts/17829095745) | Use `debug/app-debug.apk` on an emulator. The unsigned release APK is an input for the Android product build. |
 | [AURA-sweet-product-inputs](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719/artifacts/17827849433) | Product definitions, app, revision pins and checksums for a dedicated build host. Keep this ZIP out of recovery. |
 
+## Help build AURA
+
+Start with the [open issues](https://github.com/legendxdevil/AURA-OS/issues). The project needs help finding a no-cost build host, validating the sweet device tree and measuring voice and battery performance on a separate handset.
+
+| Area | Work to pick up |
+|---|---|
+| Build and device | [Find a no-cost Linux build host for the PixelOS product](https://github.com/legendxdevil/AURA-OS/issues/1) · [Validate sweet device trees, regional variant and firmware](https://github.com/legendxdevil/AURA-OS/issues/2) · [Establish a Snapdragon 732G kernel baseline before tuning](https://github.com/legendxdevil/AURA-OS/issues/3) |
+| Offline assistant | [Improve offline INT4 intent coverage for Hindi and Hinglish](https://github.com/legendxdevil/AURA-OS/issues/4) · [Measure false accepts and rejects for owner voice matching](https://github.com/legendxdevil/AURA-OS/issues/5) · [Profile low-power wake phrase detection under screen lock](https://github.com/legendxdevil/AURA-OS/issues/6) |
+| Android and testing | [Validate Quick Settings and assistant entry through SystemUI](https://github.com/legendxdevil/AURA-OS/issues/7) · [Benchmark battery drain, RAM and temperature on the external Redmi](https://github.com/legendxdevil/AURA-OS/issues/8) · [Improve Material 3 accessibility and Hindi layout](https://github.com/legendxdevil/AURA-OS/issues/9) · [Recruit Redmi Note 10 Pro volunteers for APK-only testing](https://github.com/legendxdevil/AURA-OS/issues/10) |
+
+[Report a bug, suggest a feature or share a device test](https://github.com/legendxdevil/AURA-OS/issues/new/choose) · [Project mark](docs/assets/aura-mark.svg)
+
 ## Build and contribute
 
 Run the host checks from the repository root on Linux with Python 3.11 and a C++17 compiler.
@@ -71,4 +83,4 @@ The standard GitHub runner [measured 8.32 GB RAM and 13.08 GB free space](https:
 
 ## Attribution and distribution
 
-AURA OS is an independent project maintained in [legendxdevil/AURA-OS](https://github.com/legendxdevil/AURA-OS). PixelOS, Android, Xiaomi and the upstream model projects retain their own names and terms. This repository has no project-wide license yet. Check the [dependency and distribution notes](docs/COMPONENTS.md) before sharing code, weights or binaries.
+AURA OS is an independent project maintained in [legendxdevil/AURA-OS](https://github.com/legendxdevil/AURA-OS). PixelOS, Android, Xiaomi and the upstream model projects retain their own names and terms. Original AURA OS code is licensed under the [Apache License 2.0](LICENSE), subject to any file-specific terms. See [NOTICE](NOTICE). Check the [dependency and distribution notes](docs/COMPONENTS.md) before sharing code, weights or binaries.

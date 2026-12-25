@@ -14,3 +14,9 @@ Use synthetic notes and prompts. Never commit recordings, enrollment vectors, re
 ## Submit for review
 
 Include a short summary, reproduction steps, test results, known gaps and documentation updates. For UI changes add screenshots with sample data. Resolve failures before starting the next milestone.
+
+## Pick a task
+
+Check [current issues](https://github.com/legendxdevil/AURA-OS/issues) before opening a new report. Use [the issue forms](https://github.com/legendxdevil/AURA-OS/issues/new/choose) for bugs, feature proposals and APK test results. Security concerns belong in a private channel.
+
+Submit original work under the [Apache License 2.0](LICENSE) and preserve third-party attribution. For imported changes, identify the upstream URL, revision and license. Keep proprietary firmware and model binaries out of pull requests.
