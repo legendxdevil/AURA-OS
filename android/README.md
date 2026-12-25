@@ -4,9 +4,11 @@ The AURA launcher uses Compose Material 3. The private :reader service handles t
 
 The system-facing entries are a user-added Quick Settings tile and an ACTION_ASSIST activity on compatible devices. Lock-screen entry renders only an unlock prompt. Only Android can dismiss the keyguard. No intent extras are processed. Use Choose default assistant to request Android's assistant role where supported. The user can decline. No framework privileges are granted by AURA.
 
-Wake phrase is an experimental, user-started microphone foreground service with a one-minute limit. Record three examples in a quiet room. It stores encrypted acoustic features separately from notes. It checks the energy of 20 ms frames before estimating spectral features and comparing sequences using dynamic time warping. The thresholds have not been calibrated on a Redmi. It can match recordings or another speaker. A match posts an expiring notification. It cannot unlock, execute a command or access the cloud. No continuous DSP support is assumed.
+Wake phrase is an experimental, user-started microphone foreground service with a one-minute limit. Record three examples in a quiet room. It stores encrypted acoustic features separately from notes. It checks the energy of 20 ms frames before estimating spectral features and comparing sequences using dynamic time warping. A matching phrase must also pass an offline ECAPA speaker comparison. [Enrollment and test instructions](../docs/MODELS.md) cover the experimental thresholds. They have not been calibrated on a Redmi. It can match recordings or another speaker. A match posts an expiring notification. It cannot unlock, execute a command or access the cloud. No continuous DSP support is assumed.
 
 ## Build and integration
+
+From the repository root, run `python3 tools/speaker_model.py --android` before Gradle to stage the pinned ECAPA weights and license. The model is SHA-256 checked. Only build setup needs the download.
 
 Use JDK 17, Gradle 8.9, Android SDK 35, CMake 3.22.1 and a compatible Android NDK. Gradle is external. No SDK or wrapper binaries are vendored. From this directory the planned build command is gradle :app:assembleRelease. Keep both core/ and android/ in the repository layout.
 

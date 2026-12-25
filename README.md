@@ -1,12 +1,12 @@
-# AURA OS | Engineering preview 0.9
+# AURA OS | Engineering preview 0.11-dev
 
 AURA targets a separate Redmi Note 10 Pro. The repository contains an Android app, native command policy, device source pins and PixelOS product staging tools. **The product inputs are not a flashable ROM.** Keep the stock personal phone out of all integration tests.
 
 ## What runs
 
-The Material 3 panel can read time and battery through a private Binder service and JNI. The [API 35 emulator run](https://github.com/legendxdevil/AURA-OS/actions/runs/51620167868) installed a fresh debug APK and exercised both buttons. The same run packaged an unsigned release APK for the staged product. See [ROM staging](docs/ROM.md) for requirements.
+The Material 3 panel can read time and battery through a private Binder service and JNI. The [API 35 emulator run](https://github.com/legendxdevil/AURA-OS/actions/runs/51721096496) installed a fresh debug APK and exercised both buttons. The same run packaged an unsigned release APK for the staged product. See [ROM staging](docs/ROM.md) for requirements.
 
-Six shortcuts, Quick Settings, on-device dictation, CameraX and an assistant entry are implemented. Runtime coverage on the Redmi remains pending. Dictation requires permission and a compatible offline speech engine. There is no voice unlock. Intent suggestions use local character similarity. [LoRA preparation](training/README.md) uses synthetic test weights in CI.
+Six shortcuts, Quick Settings, on-device dictation, CameraX and an assistant entry are implemented. Runtime coverage on the Redmi remains pending. Dictation requires permission and a compatible offline speech engine. There is no voice unlock. Local suggestions use an integer classifier. [Model results and private voice tests](docs/MODELS.md) cover the separate pretrained LoRA experiment and the Android speaker filter.
 
 ## CI order
 
