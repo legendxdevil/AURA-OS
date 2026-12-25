@@ -36,11 +36,21 @@ class WakeService : Service() {
                         val data = LocalVault(applicationContext,true).loadBytes() ?: return@withContext false
                         val saved = VoiceProfile.decode(data)
                         val templates = saved.map { it.phrase }
-                        PhraseMic.listen(applicationContext,60000L,{ WakeMatch.matches(templates,it) }) { VoiceProfile.accepts(saved,it) } != null
+                        val budget = WakeBudget()
+                        val replay = ReplayWindow.wakes
+                        PhraseMic.listen(applicationContext,60000L,{ phrase ->
+                            !replay.copied(saved,phrase) && WakeMatch.matches(templates,phrase) &&
+                                budget.allow(android.os.SystemClock.elapsedRealtime())
+                        }) { sample ->
+                            replay.acceptOnce(saved,sample,android.os.SystemClock.elapsedRealtime())
+                        } != null
                     }
                     ensureActive()
                     val open = PendingIntent.getActivity(this@WakeService,2,Intent(this@WakeService,AssistantEntry::class.java).setAction(Intent.ACTION_ASSIST),
                         PendingIntent.FLAG_IMMUTABLE)
+                    if (hit) android.os.Handler(mainLooper).postDelayed({
+                        ReplayWindow.wakes.expire(android.os.SystemClock.elapsedRealtime())
+                    },600000L)
                     if (hit) manager.notify(32,Notification.Builder(this@WakeService,channel)
                         .setSmallIcon(R.drawable.ic_tile).setContentTitle("Open AURA")
                         .setContentText("Tap to review a command").setContentIntent(open)

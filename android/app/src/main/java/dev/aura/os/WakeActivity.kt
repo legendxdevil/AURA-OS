@@ -89,12 +89,13 @@ class WakeActivity : ComponentActivity() {
         task = scope.launch {
             try {
                 val phrase = withContext(Dispatchers.IO) { PhraseMic.listen(applicationContext,5000L,{ true }) { true } }
-                if (phrase == null || !VoiceProfile.consistent(samples,phrase)) {
-                    status = "Too quiet, too long or inconsistent. Try again."
+                if (phrase == null || trialWindow.copied(samples,phrase.phrase) || !VoiceProfile.consistent(samples,phrase)) {
+                    status = "Too quiet, too long, repeated or inconsistent. Say it again."
                 } else {
                     val updated = samples + listOf(phrase)
                     if (updated.size == 3) {
                         withContext(Dispatchers.IO) { vault.saveBytes(VoiceProfile.encode(updated)) }
+                        ReplayWindow.wakes.clear()
                         saved = true
                         samples = emptyList()
                         status = "Saved on this device."
@@ -108,6 +109,7 @@ class WakeActivity : ComponentActivity() {
             finally { recording = false }
         }
     }
+    private val trialWindow = ReplayWindow()
     private var history by mutableStateOf<Map<SpeakerTrial,TrialStats>>(emptyMap())
     private fun trial(scope: CoroutineScope, kind: SpeakerTrial) {
         if (recording || !ready(false)) return
@@ -119,7 +121,7 @@ class WakeActivity : ComponentActivity() {
                 val result = withContext(Dispatchers.IO) {
                     val profile = VoiceProfile.decode(requireNotNull(vault.loadBytes()))
                     val sample = PhraseMic.listen(applicationContext,5000L,{ true }) { true }
-                    sample?.let { VoiceProfile.accepts(profile,it) }
+                    sample?.let { trialWindow.acceptOnce(profile,it,android.os.SystemClock.elapsedRealtime()) }
                 }
                 val stats = (history[kind] ?: TrialStats()).record(kind,result)
                 history = history + (kind to stats)
@@ -136,6 +138,7 @@ class WakeActivity : ComponentActivity() {
     override fun onPause() {
         approvedUntil = 0L
         history = emptyMap()
+        trialWindow.clear()
         task?.cancel()
         samples = emptyList()
         status = ""
@@ -162,12 +165,12 @@ class WakeActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Wake phrase",style=MaterialTheme.typography.headlineMedium)
                         Text("Say Hey AURA slowly three times. Use 1–2 seconds per sample. Each recording lasts up to five seconds. Only encrypted voice features are saved. Enroll again after upgrading from 0.10.")
-                        Text("Experimental wake filter. Both phrase and speaker must match. Similar voices or replays may still trigger a notification. Voice never unlocks the phone.")
+                        Text("Experimental. Phrase and speaker must match. Four recent matches can be checked for repeats for 10 minutes in memory. Playback can still trigger a notification. No voice unlock.")
                         if (!saved) Button({ capture(scope,android.os.SystemClock.elapsedRealtime()<approvedUntil) },enabled=!recording) {
                             Text("Record sample ${samples.size+1} of 3")
                         }
                         if (saved) {
-                            Text("Start a one-minute microphone session. Listening can continue with the screen locked. Use Stop in the notification to end early.")
+                            Text("Start a one-minute microphone session. Listening can continue with the screen locked. Use Stop in the notification to end early. Up to five speaker checks.")
                             Button({
                                 if (ready(true)) {
                                     try {
@@ -212,7 +215,7 @@ class WakeActivity : ComponentActivity() {
                             samples = emptyList()
                             authenticate { scope.launch {
                                 val ok = withContext(Dispatchers.IO) { runCatching { vault.erase() }.isSuccess }
-                                if (ok) { saved = false; history = emptyMap() }
+                                if (ok) { saved = false; history = emptyMap(); trialWindow.clear(); ReplayWindow.wakes.clear() }
                                 status = if (ok) "Voice profile removed." else "Removal failed."
                             }
                         } },enabled=!recording) { Text("Delete voice profile") }

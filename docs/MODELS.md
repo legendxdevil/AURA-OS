@@ -1,4 +1,24 @@
-# AURA 0.11-dev · model experiments
+# AURA 0.12-dev · offline intent and voice experiments
+
+## Mobile inference
+
+The [third training run](https://github.com/legendxdevil/AURA-OS/actions/runs/51724388189) adapts the same SmolLM2 base with 284 authored training requests. It adds 104 training examples and a disjoint set of 40 new prompts. The first two evaluation sets informed development. The [mobile export](https://github.com/legendxdevil/AURA-OS/actions/runs/51725519563) merges LoRA weights and converts 211 matrix operations to INT4, with INT8 embeddings. The model is 95,526,452 bytes. It ranks nine labels. No text generation is included.
+
+| Set | Tuned correct | Quantized correct | Quantized false accepts on clarify requests | Within Android word list |
+|---|---:|---:|---:|---:|
+| Validation | 19/20 | 15/20 | 0/4 | 13/20 |
+| Additional holdout | 20/24 | 17/24 | 2/8 | 7/24 |
+| New prompts | 34/40 | 34/40 | 4/16 | 15/40 |
+
+These are CPU results using full tokenization. They do not measure accuracy on Android. The debug lab only knows words from training and rejects additional inputs before inference. Its optional labels require a 0.90 score within the nine choices and agreement with the local classifier or an exact canonical command. Scores are not calibrated probabilities. Try **Intent lab** → **Run INT4** to check the offline example and see elapsed times. The [API 35 emulator](https://github.com/legendxdevil/AURA-OS/actions/runs/51727255701) reproduced the host's top label for the default probe. This screen cannot initiate a device action. The release app does not bundle this intent model.
+
+The mobile workflow downloads the adapter from run 51724388189. The Android workflow checks SHA-256 of the model and token map from artifact 17825570496 before including it in debug assets. The experiments have 30-day artifact retention. After expiration, regenerate the training artifact, update the mobile workflow run ID, rerun export and review the new checksums and metrics before refreshing the Android pins. The lab is optional. For a local debug build, place reviewed intent.onnx, tokens.json, LICENSE and NOTICE under android/app/src/debug/assets/intent before assembly. Do not import arbitrary models.
+
+## Duplicate voice checks
+
+The wake service compares short acoustic sign patterns against enrolled samples and up to four recent accepted samples. It rejects near-identical patterns with up to two frames of displacement. Recent patterns are process-local, expire for matching after ten minutes and clear on profile deletion. Private trials use a separate window cleared when leaving the screen. Enrollment now asks for a fresh take if a sample repeats. Speaker inference is limited to five attempts per minute-long session and spaced at least three seconds apart. These heuristics need real-device testing. A recording played through a speaker may sound different enough to evade this filter. Voice is never an unlock credential.
+
+## AURA 0.11-dev · model experiments
 
 ## Intent adaptation
 

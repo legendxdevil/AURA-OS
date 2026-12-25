@@ -1,4 +1,4 @@
-# AURA OS | Engineering preview 0.11-dev
+# AURA OS | Engineering preview 0.12-dev
 
 AURA targets a separate Redmi Note 10 Pro. The repository contains an Android app, native command policy, device source pins and PixelOS product staging tools. **The product inputs are not a flashable ROM.** Keep the stock personal phone out of all integration tests.
 
