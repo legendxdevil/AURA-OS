@@ -27,6 +27,7 @@ def find(label):
         if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online') and 'Ask AURA' in last:
             adb('shell','input','swipe','550','1080','550','730','450')
             scrolled=True
+    print(adb('shell','dumpsys','activity','activities')[:1600])
     raise AssertionError((label,last))
 def tap(label):
     l,t,r,b=map(int,re.findall(r'\d+', find(label)))
@@ -64,6 +65,7 @@ tap('Save')
 find('Delete')
 tap('Done')
 adb('shell','am','force-stop','dev.aura.os')
+time.sleep(1)
 adb('shell','am','start','-W','-n','dev.aura.os/.MainActivity')
 find('Device check')
 input_field(0,'recall%scity')
@@ -85,8 +87,7 @@ find('No saved entry')
 print('Share preview canceled without leaving AURA')
 
 def fresh():
-    adb('shell','am','force-stop','dev.aura.os')
-    adb('shell','am','start','-W','-n','dev.aura.os/.MainActivity')
+    print(adb('shell','am','start','-W','-f','0x10008000','-n','dev.aura.os/.MainActivity'))
     find('Device check')
 
 fresh()
@@ -99,7 +100,6 @@ tap('Discard steps')
 find('Device check')
 print('Offline plan ran the selected read and discarded the camera step')
 
-fresh()
 tap('Wake phrase')
 find('Record sample 1')
 tap('Stop listening')
@@ -119,8 +119,7 @@ tap('Close')
 find('Battery ·')
 print('Cloud preview closed without sending or replacing the local result')
 
-adb('shell','am','force-stop','dev.aura.os')
-adb('shell','am','start','-W','-a','android.intent.action.ASSIST','-n','dev.aura.os/.AssistantEntry',
+adb('shell','am','start','-W','-f','0x10008000','-a','android.intent.action.ASSIST','-n','dev.aura.os/.AssistantEntry',
     '--es','android.intent.extra.TEXT','open camera')
 find('Device check')
 tap('Time')
