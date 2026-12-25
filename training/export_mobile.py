@@ -97,15 +97,18 @@ def run():
     del model,base,graph
     gc.collect()
     logging.disable(logging.INFO)
-    config = quant.DefaultWeightOnlyQuantConfig(block_size=32,is_symmetric=True,
+    config = quant.DefaultWeightOnlyQuantConfig(block_size=16,is_symmetric=True,
         accuracy_level=1,quant_format=quant_utils.QuantFormat.QOperator,op_types_to_quantize=("MatMul",))
     cls = getattr(quant,"MatMulNBitsQuantizer",None) or quant.MatMul4BitsQuantizer
-    job = cls(onnx.load(str(FP)),nodes_to_exclude=None,algo_config=config)
+    fp = onnx.load(str(FP))
+    head = [n.name for n in fp.graph.node if n.op_type=="MatMul" and n.input[1]=="head"]
+    assert len(head)==1,head
+    job = cls(fp,nodes_to_exclude=head,algo_config=config)
     job.process()
     count = sum(n.op_type=="MatMulNBits" for n in job.model.model.graph.node)
     assert count>=180,count
     onnx.save(job.model.model,str(INT))
-    del job
+    del job,fp
     gc.collect()
     print("INT4 nodes",count,"export bytes",INT.stat().st_size)
     opts = ort.SessionOptions()
@@ -122,8 +125,21 @@ def run():
     for q,_ in examples("train")+additional("extra")+additional("more"):
         assert parts(q)==tok.encode(prompt(q)),q
     metadata = dict(prefix=prefix,suffix=suffix,words=pieces,labels=LABELS,size=SIZE)
-    results = {}
-    for group,rows in [("validation",examples("validation")),("holdout",additional("holdout")),("blind",additional("blind"))]:
+    backend=json.loads(tok.backend_tokenizer.to_str())
+    print("Tokenizer",backend["pre_tokenizer"],backend["normalizer"],backend["model"]["type"])
+    fresh = json.loads(Path("training/mobile_cases.json").read_text())
+    new = [(q,LABELS.index(k)) for k,group in fresh.items() for q in group]
+    prior = examples("train")+additional("more")+additional("extra")+examples("validation")+additional("holdout")+additional("blind")
+    keys = [" ".join(q.casefold().split()) for q,_ in prior+new]
+    assert len(set(keys))==len(keys) and len(new)==40
+    reference = ort.InferenceSession("out/reference/intent.onnx",sess_options=opts,providers=["CPUExecutionProvider"])
+    old = []
+    for q,y in new:
+        x,pos=encode(q)
+        old.append((int(reference.run(None,{"ids":x.numpy()})[0][0,pos].argmax()),y))
+    print("Original fresh",summarize(old))
+    results = {"reference_fresh":summarize(old)}
+    for group,rows in [("validation",examples("validation")),("holdout",additional("holdout")),("blind",additional("blind")),("fresh",new)]:
         full,limited = [],[]
         for q,expected in rows:
             x,pos = encode(q)

@@ -1,7 +1,7 @@
 name: INT4 mobile export
 on:
   push:
-    paths: ['training/export_mobile.py', '.github/workflows/mobile.yml']
+    paths: ['training/export_mobile.py', 'training/mobile_cases.json', '.github/workflows/mobile.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,12 @@ jobs:
           run-id: 51724388189
           name: AURA-intent-research
           path: out/smol-intent
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51725519563
+          name: AURA-intent-mobile
+          path: out/reference
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'

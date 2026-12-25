@@ -1,0 +1,60 @@
+{
+  "time": [
+    "kitna waqt ho chuka",
+    "tell me what time it is now",
+    "घड़ी में अभी क्या समय है"
+  ],
+  "battery": [
+    "kitna battery hai phone me",
+    "tell me my charge level",
+    "बैटरी का लेवल दिखाना"
+  ],
+  "display": [
+    "roshni ka menu dikha do",
+    "go to my screen preferences",
+    "डिस्प्ले विकल्प दिखाना"
+  ],
+  "saver": [
+    "power saver settings dikha do",
+    "show my power saving page",
+    "बैटरी बचाने का मेनू"
+  ],
+  "wifi": [
+    "wifi ka page kholo please",
+    "let me see wifi settings",
+    "वाई फाई सेटिंग दिखाओ"
+  ],
+  "bluetooth": [
+    "bluetooth settings dikhana",
+    "take me to bluetooth preferences",
+    "ब्लूटूथ का पेज खोल दो"
+  ],
+  "camera": [
+    "camera preview dikha do",
+    "show me my camera app",
+    "कृपया कैमरा खोलो"
+  ],
+  "store": [
+    "playstore ka page dikhao",
+    "please launch the play store",
+    "गूगल प्ले स्टोर दिखाओ"
+  ],
+  "clarify": [
+    "battery status mat bata",
+    "camera nahi chahiye",
+    "do not open the play store",
+    "disable bluetooth please",
+    "wifi on karo",
+    "मेरे पैसे भेजो",
+    "गैलरी से तस्वीर हटाओ",
+    "camera se video record karo",
+    "install this app",
+    "battery saver and wifi",
+    "turn up screen brightness",
+    "ब्लूटूथ मत दिखाना",
+    "cancel camera",
+    "switch off my phone",
+    "call my sister",
+    "send a screenshot"
+  ]
+}
