@@ -23,8 +23,8 @@ object PhraseMic {
     suspend fun listen(ctx: Context, duration: Long, candidate: (Phrase) -> Boolean, accept: (VoiceSample) -> Boolean): VoiceSample? {
         require(duration in 1L..60000L && allowed(ctx))
         val mono = AudioFormat.CHANNEL_IN_MONO
-        val pcm = AudioFormat.ENCODING_PCM_16BIT
-        val size = AudioRecord.getMinBufferSize(16000,mono,pcm)
+        val encoding = AudioFormat.ENCODING_PCM_16BIT
+        val size = AudioRecord.getMinBufferSize(16000,mono,encoding)
         check(size > 0)
         val buffer = ShortArray(WakeMatch.BLOCK)
         val pcm = FloatArray(32000)
@@ -32,7 +32,7 @@ object PhraseMic {
         var quiet = 0
         var over = false
         val engine = SpeakerEngine(ctx)
-        val stream = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,mono,pcm,maxOf(6400,size))
+        val stream = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,mono,encoding,maxOf(6400,size))
         try {
             stream.startRecording()
             check(stream.recordingState == AudioRecord.RECORDSTATE_RECORDING)

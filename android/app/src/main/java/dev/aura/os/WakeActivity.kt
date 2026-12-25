@@ -108,8 +108,34 @@ class WakeActivity : ComponentActivity() {
             finally { recording = false }
         }
     }
+    private var history by mutableStateOf<Map<SpeakerTrial,TrialStats>>(emptyMap())
+    private fun trial(scope: CoroutineScope, kind: SpeakerTrial) {
+        if (recording || !ready(false)) return
+        stopService(service())
+        recording = true
+        status = "Testing ${kind.label}. Say Hey AURA once."
+        task = scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val profile = VoiceProfile.decode(requireNotNull(vault.loadBytes()))
+                    val sample = PhraseMic.listen(applicationContext,5000L,{ true }) { true }
+                    sample?.let { VoiceProfile.accepts(profile,it) }
+                }
+                val stats = (history[kind] ?: TrialStats()).record(kind,result)
+                history = history + (kind to stats)
+                status = when (result) {
+                    true -> "Matched. No action taken."
+                    false -> "Did not match."
+                    null -> "No usable phrase. Retry."
+                }
+            } catch (e: CancellationException) { throw e }
+              catch (_: Exception) { status = "Test unavailable." }
+            finally { recording = false }
+        }
+    }
     override fun onPause() {
         approvedUntil = 0L
+        history = emptyMap()
         task?.cancel()
         samples = emptyList()
         status = ""
@@ -149,7 +175,17 @@ class WakeActivity : ComponentActivity() {
                                         status = "Check the microphone notification for session status."
                                     } catch (_: RuntimeException) { status = "Listening unavailable." }
                                 }
-                            }) { Text("Listen for 1 minute") }
+                            },enabled=!recording) { Text("Listen for 1 minute") }
+                            Text("Private tests · 5 seconds each. Use only consenting speakers and recordings. Counts clear when you leave.")
+                            Row {
+                                for (kind in SpeakerTrial.entries) {
+                                    TextButton({ trial(scope,kind) },enabled=!recording) { Text(kind.label) }
+                                }
+                            }
+                            for ((kind,stats) in history) {
+                                val error = if (kind == SpeakerTrial.OWNER) "rejected" else "accepted"
+                                Text("${kind.label} · $error ${stats.errors}/${stats.attempts} · unusable ${stats.unusable}")
+                            }
                         }
                         OutlinedButton({
                             task?.cancel()
@@ -176,7 +212,7 @@ class WakeActivity : ComponentActivity() {
                             samples = emptyList()
                             authenticate { scope.launch {
                                 val ok = withContext(Dispatchers.IO) { runCatching { vault.erase() }.isSuccess }
-                                if (ok) saved = false
+                                if (ok) { saved = false; history = emptyMap() }
                                 status = if (ok) "Voice profile removed." else "Removal failed."
                             }
                         } },enabled=!recording) { Text("Delete voice profile") }
