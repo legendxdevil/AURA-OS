@@ -6,7 +6,17 @@
 - Use Android Material Design 3 for AURA surfaces. Use Jetpack Compose Material 3 for new app screens where supported by the target branch. Keep SystemUI changes compatible with the existing framework.
 - Measure startup, frame timing and peak memory on target hardware before claiming performance improvements.
 
-## AI preview
+## 0.10-dev
+
+[Android build and emulator run](https://github.com/legendxdevil/AURA-OS/actions/runs/51714198822) passed on the API 35 emulator with debug and release artifacts and product staging. Tests covered local reads, encrypted note restart and removal, canceling sharing, discarding a camera step after a time read, opening wake settings without granting mic access, canceling a cloud preview and launching ACTION_ASSIST without executing caller text.
+
+- Exact offline plans accept two to four supported steps. Time and battery can be read together. A mixed plan requires individual taps. Leaving clears remaining steps.
+- Three user-started samples create an encrypted acoustic template. A one-minute microphone foreground service uses an experimental match to post a notification. No automatic action, voice unlock, verified speaker identity or hardware DSP claims. Test real speech, false triggers, replays, power, screen lock and thermal behavior on the external handset.
+- The [relay](../gateway/README.md) uses optional OpenAI and Anthropic APIs. Local tests use mock upstream replies. Live credentials, hosting and billing are outside the app. No paid requests were made.
+- Android can offer the assistant role with user consent. Product staging checks the reviewed unprivileged module. The engineering build requests productimage and checks for the installed APK. Actual Soong, role grant, PixelOS framework and hardware validation are pending.
+- The [training experiment](../training/README.md) compares base, tuned and reloaded scores offline. Only synthetic weights are available for the automated run. No licensed FunctionGemma adapter has been installed.
+
+## Earlier AI preview
 
 - [Android integration](https://github.com/legendxdevil/AURA-OS/actions/runs/51636981617) passed for debug and release builds, unit tests, API 35 emulator and staging. The emulator exercised time, battery, saving a note, process restart, recall, deletion and canceling a share preview. Ask now dismisses the keyboard.
 - Open Memory to save a label such as city. Type `recall city` or `yaad hai city`. The notebook stores up to 32 entries, encrypted with an Android Keystore key. Sharing requires reviewing the draft and choosing a recipient. No API integration or automatic model response is included.

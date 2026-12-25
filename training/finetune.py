@@ -36,6 +36,10 @@ def main():
     sets = split(json.loads((ROOT/'commands.json').read_text(encoding='utf8')))
     batches = {k:[encode(row,tokenizer) for row in rows] for k,rows in sets.items()}
     base = AutoModelForCausalLM.from_pretrained(str(args.model),local_files_only=True,use_safetensors=True)
+    from evaluate_calls import evaluate_calls
+    baseline = evaluate_calls(base,tokenizer,sets['validation'],encode)
+    print('Base model',baseline['counts'])
+    base.train()
     model = get_peft_model(base,LoraConfig(r=8,lora_alpha=16,lora_dropout=0.05,
         target_modules=['q_proj','v_proj'],task_type='CAUSAL_LM'))
     trainer = Trainer(model=model, args=TrainingArguments(output_dir=str(args.output),
@@ -45,9 +49,9 @@ def main():
         data_collator=DataCollatorForSeq2Seq(tokenizer, label_pad_token_id=-100))
     trainer.train()
     print(trainer.evaluate())
-    from evaluate_calls import evaluate_calls
     report = evaluate_calls(model,tokenizer,sets['validation'],encode)
     args.output.mkdir(parents=True,exist_ok=True)
+    (args.output/'baseline.json').write_text(json.dumps(baseline,indent=2)+'\n')
     (args.output/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['counts'])
     model.save_pretrained(str(args.output))

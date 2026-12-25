@@ -30,3 +30,15 @@ Run `python3 -B training/speaker.py /private/ecapa /private/samples` outside CI.
 The benchmark normalizes speaker vectors and compares them to the enrollment centroid. It rejects exact duplicate PCM and stops calibration when the score ranges overlap. The threshold is the midpoint of the gap on calibration data only. Held-out rates are reported separately. A small test set cannot establish security. Replayed speech can match a speaker template. Do not use these scores to unlock the device, reveal private data or authorize actions.
 
 Run `python3 -B training/speaker_test.py` for numeric checks without microphone access or dependencies.
+
+## Compare base, tuned and reloaded calls
+
+On the private training host with a licensed local FunctionGemma snapshot, use the CPU versions in the training workflow and run the following from the repository root. Use a fresh output directory. Keep the snapshot and adapter local.
+
+```sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+python3 -B training/finetune.py /private/functiongemma out/adapter
+python3 -B training/verify_adapter.py /private/functiongemma out/adapter
+```
+
+The first step evaluates the base checkpoint before applying LoRA, then writes baseline.json and validation.json. The second loads the saved tokenizer and adapter from disk on CPU and checks the score counts and confusion matrix for the same 20 held-out prompts. comparison.json reports changes in correct calls and wrong actions. The verifier never approves deployment. Different CPU/GPU inference can change results. Investigate differences before conversion. No weights are packaged into Android.

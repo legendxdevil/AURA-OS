@@ -28,6 +28,10 @@ with TemporaryDirectory() as tmp:
         max_position_embeddings=128, sliding_window=64, pad_token_id=0, bos_token_id=2, eos_token_id=3)
     Gemma3ForCausalLM(config).save_pretrained(base)
     subprocess.run([sys.executable, str(Path(__file__).with_name("finetune.py")), str(base), str(out)],check=True)
+    subprocess.run([sys.executable,str(Path(__file__).with_name("verify_adapter.py")),str(base),str(out)],check=True)
+    comparison = json.loads((out/"comparison.json").read_text())
+    assert comparison["before"]["total"] == comparison["after"]["total"] == 20
+    assert comparison["reloaded"] and comparison["release_approved"] is False
     weights = load_file(out/"adapter_model.safetensors")
     assert all(torch.isfinite(w).all() for w in weights.values())
     assert any("lora_B" in k and w.abs().sum().item() > 0 for k,w in weights.items())
