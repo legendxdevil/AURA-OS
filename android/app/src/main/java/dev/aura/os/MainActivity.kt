@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
             VoiceGate.NO_ENGINE -> answer = "No on-device speech service. Type instead."
             VoiceGate.NEED_PERMISSION -> permission.launch(android.Manifest.permission.RECORD_AUDIO)
             VoiceGate.READY -> {
+                stopService(Intent(this,WakeService::class.java))
                 suggestion = null
                 listening = true
                 val code = if (challengeEnabled) SpokenPrompt.fresh() else null
@@ -312,6 +313,9 @@ private fun DevicePanel(ready: Boolean, busy: Boolean, result: String, suggestio
             OutlinedButton(memory, enabled = !busy && !listening) { Text("Memory") }
             OutlinedButton(share, enabled = ready && text.isNotBlank()) { Text("Share prompt") }
         }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        OutlinedButton({ context.startActivity(Intent(context,WakeActivity::class.java)) },
+            enabled = !busy && !listening) { Text("Wake phrase") }
         Text("Device shortcuts", style = MaterialTheme.typography.titleMedium)
         choices.forEach { (item, state) ->
             OutlinedButton({ request(item) }, enabled = state.usable && !busy && !listening,

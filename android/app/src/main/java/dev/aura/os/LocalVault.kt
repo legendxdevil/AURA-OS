@@ -14,9 +14,9 @@ import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 
 /** A small, explicit user notebook. Both names and values are encrypted. */
-class LocalVault(private val ctx: Context) {
-    private val file = AtomicFile(File(ctx.noBackupFilesDir, "aura-notes-v1"))
-    private val alias = "dev.aura.os.notes.v1"
+class LocalVault(private val ctx: Context, voice: Boolean = false) {
+    private val file = AtomicFile(File(ctx.noBackupFilesDir, if (voice) "aura-voice-v1" else "aura-notes-v1"))
+    private val alias = if (voice) "dev.aura.os.voice.v1" else "dev.aura.os.notes.v1"
     private fun requireOpen() {
         check(ctx.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false)
     }
@@ -31,15 +31,19 @@ class LocalVault(private val ctx: Context) {
             .setKeySize(256).build())
         return generator.generateKey()
     }
-    fun read(): Map<String,String> {
+    fun loadBytes(): ByteArray? {
         requireOpen()
-        if (!file.baseFile.exists()) return emptyMap()
+        if (!file.baseFile.exists()) return null
         val bytes = file.readFully()
         check(bytes.size in 29..65536)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE,key(false),GCMParameterSpec(128,bytes,0,12))
-        val data = JSONObject(String(cipher.doFinal(bytes,12,bytes.size-12), Charsets.UTF_8))
+        val clear = cipher.doFinal(bytes,12,bytes.size-12)
         requireOpen()
+        return clear
+    }
+    fun read(): Map<String,String> {
+        val data = JSONObject(String(loadBytes() ?: return emptyMap(), Charsets.UTF_8))
         return data.keys().asSequence().associateWith { data.getString(it) }.toSortedMap()
     }
     fun change(name: String, value: String?): Map<String,String> {
@@ -54,10 +58,16 @@ class LocalVault(private val ctx: Context) {
             erase()
             return emptyMap()
         }
+        saveBytes(JSONObject(notes).toString().toByteArray())
+        return read()
+    }
+    fun saveBytes(clear: ByteArray) {
+        requireOpen()
+        require(clear.size in 1..65508)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE,key(true))
         check(cipher.iv.size == 12)
-        val bytes = cipher.iv + cipher.doFinal(JSONObject(notes).toString().toByteArray())
+        val bytes = cipher.iv + cipher.doFinal(clear)
         requireOpen()
         val stream = file.startWrite()
         try {
@@ -67,7 +77,6 @@ class LocalVault(private val ctx: Context) {
             file.failWrite(stream)
             throw e
         }
-        return read()
     }
     fun erase() {
         requireOpen()

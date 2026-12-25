@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -15,6 +18,9 @@
     </queries>
     <application android:label="@string/app_name" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".WakeActivity" android:exported="false"/>
+        <service android:name=".WakeService" android:exported="false" android:stopWithTask="true"
+            android:foregroundServiceType="microphone"/>
         <activity android:name=".CameraActivity" android:exported="false" />
         <activity android:name=".AssistantEntry" android:exported="true"
             android:excludeFromRecents="true" android:showWhenLocked="true">
