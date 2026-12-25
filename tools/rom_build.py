@@ -77,6 +77,10 @@ def verify_stage(folder):
     product=(folder/'vendor/aura/aura_sweet.mk').read_text()
     require('PRODUCT_NAME := aura_sweet' in product and 'BuildFingerprint' not in product
             and 'BuildDesc' not in product,'invalid product identity')
+    require('$(call inherit-product, vendor/aura/aura.mk)' in product.splitlines(),'missing AURA product import')
+    for source, staged in [('Android.bp.in','Android.bp'),('aura.mk','aura.mk')]:
+        require((folder/'vendor/aura'/staged).read_bytes() == (ROOT/'android/rom'/source).read_bytes(),
+                'unreviewed product configuration')
     with ZipFile(folder/'vendor/aura/AuraShell.apk') as apk:
         require(apk.testzip() is None and apk.getinfo('lib/arm64-v8a/libaura.so').file_size>0,'invalid APK')
 
@@ -134,6 +138,16 @@ def inspect(root, stage):
     if not (root/'build/envsetup.sh').is_file(): issues.append('missing Android environment')
     return issues
 
+def verify_output(out):
+    for name in ('boot.img','system.img','product.img'):
+        file = out/name
+        require(file.is_file() and file.stat().st_size > 0, 'missing '+name)
+    shell = out/'product/app/AuraShell/AuraShell.apk'
+    require(shell.is_file(),'missing product app')
+    with ZipFile(shell) as package:
+        require(package.testzip() is None and package.getinfo('AndroidManifest.xml').file_size > 0
+                and package.getinfo('classes.dex').file_size > 0, 'invalid installed app')
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('stage',type=Path)
@@ -157,7 +171,10 @@ def main():
         sys.exit(2)
     print('Checked selected sources and staging. Release remains unapproved.')
     if args.build:
-        subprocess.run(['bash','-c','source build/envsetup.sh && lunch aura_sweet-cp4a-userdebug && m bootimage systemimage'],cwd=root,check=True)
+        subprocess.run(['bash','-c','source build/envsetup.sh && lunch aura_sweet-cp4a-userdebug && m AuraShell bootimage systemimage productimage && test -s "$ANDROID_PRODUCT_OUT/product/app/AuraShell/AuraShell.apk"'],cwd=root,check=True)
+        output = Path(os.environ.get('OUT_DIR','out'))
+        verify_output(root/output/'target/product/sweet')
+        print('Product, system, boot and AURA installation outputs present. No flash or release approval.')
 
 if __name__=='__main__':
     main()

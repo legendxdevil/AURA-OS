@@ -19,7 +19,9 @@ class BuildTests(unittest.TestCase):
         self.vendor.mkdir(parents=True)
         for name in ('Android.bp','AndroidProducts.mk','aura.mk'):
             (self.vendor/name).write_text('fixture')
-        (self.vendor/'aura_sweet.mk').write_text('PRODUCT_NAME := aura_sweet')
+        for source,target in [('Android.bp.in','Android.bp'),('aura.mk','aura.mk')]:
+            (self.vendor/target).write_bytes((rom.ROOT/'android/rom'/source).read_bytes())
+        (self.vendor/'aura_sweet.mk').write_text('PRODUCT_NAME := aura_sweet\n$(call inherit-product, vendor/aura/aura.mk)')
         with ZipFile(self.vendor/'AuraShell.apk','w') as z:
             z.writestr('lib/arm64-v8a/libaura.so','fixture')
         (self.stage/'sweet.lock.json').write_bytes((rom.ROOT/'device/sweet.lock.json').read_bytes())
@@ -49,6 +51,27 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'unexpected'): rom.verify_stage(self.stage)
     def test_incomplete(self):
         self.assertIn('missing Android environment',rom.inspect(self.root,self.stage))
+    def test_privilege_change(self):
+        (self.vendor/'Android.bp').write_text('privileged: true')
+        self.seal()
+        with self.assertRaisesRegex(ValueError,'unreviewed'):
+            rom.verify_stage(self.stage)
+
+    def test_product_output(self):
+        for name in ('boot.img','system.img','product.img'):
+            (self.root/name).write_bytes(b'fixture')
+        with self.assertRaisesRegex(ValueError,'missing product app'):
+            rom.verify_output(self.root)
+        shell = self.root/'product/app/AuraShell/AuraShell.apk'
+        shell.parent.mkdir(parents=True)
+        with ZipFile(shell,'w') as archive:
+            archive.writestr('classes.dex','fixture')
+            archive.writestr('AndroidManifest.xml','fixture')
+        rom.verify_output(self.root)
+        (self.root/'product.img').unlink()
+        with self.assertRaisesRegex(ValueError,'missing product.img'):
+            rom.verify_output(self.root)
+
     def test_source(self):
         g=lambda *args:rom.git(self.root,*args)
         g('init','-q')

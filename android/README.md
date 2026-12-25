@@ -1,8 +1,10 @@
 # Android source preview
 
-The AURA launcher uses Compose Material 3. The private :reader service handles time and battery with native policy checks. Confirmed shortcuts open settings, camera and Play Store. The on-device speech service is opt-in and transcribes to editable text. CAMERA and RECORD_AUDIO require runtime permission. No cloud APIs are connected.
+The AURA launcher uses Compose Material 3. The private :reader service handles time and battery with native policy checks. Confirmed shortcuts open settings, camera and Play Store. The on-device speech service is opt-in and transcribes to editable text. CAMERA and RECORD_AUDIO require runtime permission. Local use requires no server. Ask online sends only a reviewed prompt to a user-supplied [private relay](../gateway/README.md). The app now declares INTERNET and blocks cleartext traffic.
 
-The system-facing entries are a user-added Quick Settings tile and an ACTION_ASSIST activity on compatible devices. Lock-screen entry renders only an unlock prompt. Only Android can dismiss the keyguard. No intent extras are processed. This does not replace PixelOS SystemUI or provide background voice matching.
+The system-facing entries are a user-added Quick Settings tile and an ACTION_ASSIST activity on compatible devices. Lock-screen entry renders only an unlock prompt. Only Android can dismiss the keyguard. No intent extras are processed. Use Choose default assistant to request Android's assistant role where supported. The user can decline. No framework privileges are granted by AURA.
+
+Wake phrase is an experimental, user-started microphone foreground service with a one-minute limit. Record three examples in a quiet room. It stores encrypted acoustic features separately from notes. It checks the energy of 20 ms frames before estimating spectral features and comparing sequences using dynamic time warping. The thresholds have not been calibrated on a Redmi. It can match recordings or another speaker. A match posts an expiring notification. It cannot unlock, execute a command or access the cloud. No continuous DSP support is assumed.
 
 ## Build and integration
 

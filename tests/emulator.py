@@ -118,3 +118,11 @@ tap('Claude')
 tap('Close')
 find('Battery ·')
 print('Cloud preview closed without sending or replacing the local result')
+
+adb('shell','am','force-stop','dev.aura.os')
+adb('shell','am','start','-W','-a','android.intent.action.ASSIST','-n','dev.aura.os/.AssistantEntry',
+    '--es','android.intent.extra.TEXT','open camera')
+find('Device check')
+tap('Time')
+find('Local time')
+print('Assistant entry ignored caller text and opened the local panel')
