@@ -38,7 +38,7 @@ def find(label):
             if node.get('package')=='dev.aura.os' and value.startswith(label) and node.get('enabled')=='true':
                 return node.get('bounds')
         if not scrolled and label in ('Memory','Share prompt','Wake phrase','Ask online','Intent lab') and 'Ask AURA' in last:
-            adb('shell','input','swipe','550','1080','550','730','450')
+            adb('shell','input','swipe','360','810','360','495','450')
             scrolled=True
     print(adb('shell','dumpsys','activity','activities')[:1600])
     raise AssertionError((label,last))
@@ -49,8 +49,10 @@ def tap(label):
 adb('shell','input','keyevent','KEYCODE_WAKEUP')
 adb('shell','wm','dismiss-keyguard')
 adb('shell','settings','put','secure','show_ime_with_hard_keyboard','0')
-adb('shell','wm','size','1080x2400')
-adb('shell','wm','density','320')
+for setting in ('window_animation_scale','transition_animation_scale','animator_duration_scale'):
+    adb('shell','settings','put','global',setting,'0')
+adb('shell','wm','size','720x1600')
+adb('shell','wm','density','240')
 time.sleep(2)
 print(adb('install','-r',sys.argv[2]))
 print(adb('shell','am','start','-W','-n','dev.aura.os/.MainActivity'))
@@ -80,6 +82,8 @@ adb('shell','am','force-stop','dev.aura.os')
 time.sleep(1)
 adb('shell','am','start','-W','-n','dev.aura.os/.MainActivity')
 find('Device check')
+find('Ask AURA')
+time.sleep(2)
 input_field(0,'recall%scity')
 tap('Ask AURA')
 find('Jaipur')

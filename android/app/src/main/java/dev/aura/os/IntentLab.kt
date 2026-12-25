@@ -68,7 +68,12 @@ private suspend fun classify(ctx: Context, query: String): String {
 @Composable
 fun IntentLab(enabled: Boolean) {
     val ctx = LocalContext.current
-    val available = remember { ctx.assets.list("intent")?.contains("intent.onnx") == true }
+    var available by remember { mutableStateOf(false) }
+    LaunchedEffect(ctx) {
+        available = withContext(Dispatchers.IO) {
+            runCatching { ctx.assets.list("intent")?.contains("intent.onnx") == true }.getOrDefault(false)
+        }
+    }
     if (!available) return
     var show by remember { mutableStateOf(false) }
     OutlinedButton({ show=true },enabled=enabled) { Text("Intent lab") }

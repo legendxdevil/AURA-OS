@@ -7,7 +7,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,7 +29,7 @@ jobs:
           echo no | avdmanager create avd -n aura -k 'system-images;android-35;google_apis;x86_64'
           emulator -list-avds | grep -Fx aura
           adb start-server
-          emulator -avd aura -port 5554 -no-window -gpu swiftshader -no-audio -no-boot-anim -no-snapshot -camera-back none > /tmp/aura-emulator.log 2>&1 &
+          emulator -avd aura -port 5554 -memory 3072 -cores 2 -no-window -gpu swiftshader -no-audio -no-boot-anim -no-snapshot -camera-back none > /tmp/aura-emulator.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
           for i in {1..120}; do
@@ -40,6 +40,8 @@ jobs:
           test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
           test -f apks/debug/app-debug.apk
           python3 tests/emulator.py emulator-5554 apks/debug/app-debug.apk || {
+            adb -s emulator-5554 shell dumpsys activity lastanr | head -70 || true
+            adb -s emulator-5554 logcat -d -s ActivityManager:E AndroidRuntime:E | tail -50 || true
             adb -s emulator-5554 logcat -d -b crash | tail -80
             exit 1
           }
