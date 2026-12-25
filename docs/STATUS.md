@@ -19,4 +19,4 @@ The [scenarios](../tests/emulator.py) exercise time and battery, note persistenc
 
 The external Redmi Note 10 Pro region, model code and firmware remain pending. Full platform compilation, signing, boot, recovery, OTA and Play Integrity behavior remain unverified. A live provider round trip and reliable owner verification also require separate evidence.
 
-[Earlier engineering records](HISTORY.md) preserve the scope and limitations of each earlier checkpoint.
+See the [changelog](../CHANGELOG.md) for earlier milestones and archived test results.

@@ -79,7 +79,7 @@ sh run-tests.sh
 
 The standard GitHub runner [measured 8.32 GB RAM and 13.08 GB free space](https://github.com/legendxdevil/AURA-OS/actions/runs/51733193656). The clean Android build plan calls for 64 GB RAM and 400 GB free storage. See the [ROM build guide](docs/ROM.md) before syncing sources.
 
-[Engineering decisions](docs/DECISIONS.md) · [Model measurements](docs/MODELS.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Model measurements](docs/MODELS.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Attribution and distribution
 

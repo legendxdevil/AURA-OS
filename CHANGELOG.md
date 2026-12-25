@@ -22,7 +22,9 @@ These entries track engineering previews. See [current verification](docs/STATUS
 ## 0.3 through 0.9
 
 - Developed confirmed shortcuts, an early classifier, offline speech, timing checks, camera controls, assistant and tile entry points.
-- Recorded kernel inputs and an ARM64 compilation checkpoint. See [historical evidence](docs/HISTORY.md).
+- Verified the [pinned ARM64 kernel build](https://github.com/legendxdevil/AURA-OS/actions/runs/51621366269) with LLVM 18. The build checked the image format and compression. Boot and power measurements remain unverified.
+
+[Archived engineering notes and CI links through 0.10-dev](https://github.com/legendxdevil/AURA-OS/blob/7a9f2c2e1c0a1c8c2b20c43807fda3e1a76dac52/docs/HISTORY.md)
 
 ## 0.2 source preview
 

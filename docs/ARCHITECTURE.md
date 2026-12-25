@@ -2,6 +2,10 @@
 
 The preview is an Android application with a private reader process. The proposed PixelOS product includes the app as a non-privileged package. Android owns permissions, screen lock, app roles and Quick Settings placement.
 
+Known commands use fixed rules. Validate any model suggestion locally and keep Android in charge of unlocking. Speaker similarity alone cannot authorize an action. Preserve platform permissions and thermal safeguards. AURA avoids root and integrity manipulation.
+
+Use Material 3 for new screens. Measure performance and power on a separate test device before claiming improvements. Host tests, emulator checks and physical measurements answer different questions.
+
 ```mermaid
 flowchart TD
     A["Typed text"] --> C["Review draft"]
