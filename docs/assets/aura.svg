@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="262" viewBox="0 0 1200 262" role="img" aria-labelledby="title desc">
+<title id="title">AURA OS</title>
+<desc id="desc">Offline-first Android assistant. Redmi Note 10 Pro engineering preview.</desc>
+<defs>
+ <linearGradient id="sky" x2="1" y2=".2"><stop stop-color="#0b1123"/><stop offset="1" stop-color="#182340"/></linearGradient>
+ <linearGradient id="pulse" x2=".85" y2=".4"><stop stop-color="#8df5df"/><stop offset="1" stop-color="#b1a3ff"/></linearGradient>
+ <radialGradient id="haze"><stop stop-color="#5e72b9" stop-opacity=".48"/><stop offset="1" stop-color="#101a33" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="262" rx="24" fill="url(#sky)"/>
+<ellipse cx="956" cy="130" rx="275" ry="220" fill="url(#haze)"/>
+<g fill="none" stroke="url(#pulse)" stroke-width="1.7" transform="translate(955 131)">
+<ellipse rx="191" ry="70" transform="rotate(-58)" opacity="0.250"/>
+<ellipse rx="191" ry="70" transform="rotate(-52.199999999999996)" opacity="0.278"/>
+<ellipse rx="191" ry="70" transform="rotate(-46.4)" opacity="0.306"/>
+<ellipse rx="191" ry="70" transform="rotate(-40.6)" opacity="0.334"/>
+<ellipse rx="191" ry="70" transform="rotate(-34.8)" opacity="0.362"/>
+<ellipse rx="191" ry="70" transform="rotate(-29)" opacity="0.390"/>
+<ellipse rx="191" ry="70" transform="rotate(-23.2)" opacity="0.418"/>
+<ellipse rx="191" ry="70" transform="rotate(-17.4)" opacity="0.446"/>
+<ellipse rx="191" ry="70" transform="rotate(-11.6)" opacity="0.474"/>
+<ellipse rx="191" ry="70" transform="rotate(-5.8)" opacity="0.502"/>
+<ellipse rx="191" ry="70" transform="rotate(0)" opacity="0.530"/>
+<ellipse rx="191" ry="70" transform="rotate(5.8)" opacity="0.558"/>
+<ellipse rx="191" ry="70" transform="rotate(11.6)" opacity="0.586"/>
+<ellipse rx="191" ry="70" transform="rotate(17.4)" opacity="0.614"/>
+<ellipse rx="191" ry="70" transform="rotate(23.2)" opacity="0.642"/>
+<ellipse rx="191" ry="70" transform="rotate(29)" opacity="0.670"/>
+<ellipse rx="191" ry="70" transform="rotate(34.8)" opacity="0.698"/>
+<ellipse rx="191" ry="70" transform="rotate(40.6)" opacity="0.726"/>
+<ellipse rx="191" ry="70" transform="rotate(46.4)" opacity="0.754"/>
+<ellipse rx="191" ry="70" transform="rotate(52.199999999999996)" opacity="0.782"/>
+<ellipse rx="191" ry="70" transform="rotate(58)" opacity="0.810"/>
+<circle r="55" fill="#10182e" stroke-width="2"/>
+<path d="M-33 0h9l6-13 9 32 9-46 10 51 8-35 7 11h8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="60" y="62" font-size="17" fill="#8df5df" letter-spacing="4">ENGINEERING PREVIEW</text>
+<text x="54" y="153" font-size="88" font-weight="700" fill="#f7f9ff" letter-spacing="-3">AURA <tspan fill="#b0baff">OS</tspan></text>
+<text x="60" y="207" font-size="24" fill="#d3ddef">Offline-first assistant for the Redmi Note 10 Pro</text>
+</g></svg>

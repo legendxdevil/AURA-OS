@@ -2,7 +2,7 @@
 
 ## Current status
 
-[Android CI](https://github.com/legendxdevil/AURA-OS/actions/runs/51630860971) built both APK variants, exercised the debug app in an API 35 emulator and verified nine staged files plus the extended manifest. The AURA-sweet-product-inputs archive contains an unsigned application and product definitions. It cannot boot a phone.
+[Android CI](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719) built both APK variants, exercised the debug app in an API 35 emulator and verified staged product files and the extended manifest. The AURA-sweet-product-inputs archive contains an unsigned application and product definitions. It cannot boot a phone.
 
 The pinned PixelOS base includes upstream identity overrides. [Isolated review](https://github.com/legendxdevil/AURA-OS/actions/runs/51629868047) tested removal across seven projects and 66 changed paths, including restoration of the platform SELinux restriction. The check looks for known markers in touched files and file names. It does not certify the framework, blobs, or Play Integrity. No actual handset has been modified.
 

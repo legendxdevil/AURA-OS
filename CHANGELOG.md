@@ -1,5 +1,29 @@
 # Changelog
 
+These entries track engineering previews. See [current verification](docs/STATUS.md) for the latest results.
+
+## 0.13-dev
+
+- Added conversational note commands, short-lived recall, model memory checks and a Quick Settings placement request.
+- Evaluated INT4 calibration and documented incorrect suggestions.
+
+## 0.12-dev
+
+- Added the debug INT4 intent lab and replay checks.
+
+## 0.11-dev
+
+- Integrated ECAPA speaker comparison and ran SmolLM2 LoRA training.
+
+## 0.10-dev
+
+- Added bounded wake phrase matching, multi-step planning, reviewed sharing and optional relay access.
+
+## 0.3 through 0.9
+
+- Developed confirmed shortcuts, an early classifier, offline speech, timing checks, camera controls, assistant and tile entry points.
+- Recorded kernel inputs and an ARM64 compilation checkpoint. See [historical evidence](docs/HISTORY.md).
+
 ## 0.2 source preview
 
 - Added Material 3 device panel, private AIDL reader and JNI link to the shared policy.

@@ -1,4 +1,8 @@
-# Offline training preparation
+# Offline model development
+
+The [SmolLM2 LoRA run](https://github.com/legendxdevil/AURA-OS/actions/runs/51724388189) trained an intent classifier. The [INT4 calibration run](https://github.com/legendxdevil/AURA-OS/actions/runs/51730886648) evaluated a score adjustment fitted on 284 training prompts. The debug app displays a suggestion only. See [model measurements and reproduction](../docs/MODELS.md) for evaluation splits, vocabulary gaps and failure cases.
+
+## Separate synthetic dataset and FunctionGemma experiment
 
 Use python3 -B training/check.py for schema, duplicate and synthetic masking checks. Export the 60 training and 20 validation examples with python3 -B training/dataset.py out/data. These are authored text fixtures. Related phrasings can overlap. Use independent speakers and held-out requests before reporting accuracy.
 

@@ -1,56 +1,74 @@
-# AURA OS | Engineering preview 0.13-dev
+![AURA OS · Offline-first assistant for the Redmi Note 10 Pro](docs/assets/aura.svg)
 
-AURA targets a separate Redmi Note 10 Pro. The repository contains an Android app, native command policy, device source pins and PixelOS product staging tools. **The product inputs are not a flashable ROM.** Keep the stock personal phone out of all integration tests.
+# AURA OS
 
-## 0.13-dev
+PixelOS-based Android project for Redmi Note 10 Pro (sweet) with offline Hinglish commands, encrypted notes and experimental on-device voice matching. APK preview available.
 
-[Runner measurements](https://github.com/legendxdevil/AURA-OS/actions/runs/51733193656) show that the standard runner cannot hold the full PixelOS checkout. [Dedicated host setup and build gates](docs/ROM.md) describe the private runner workflow. There is no verified installable ROM yet.
+**0.13-dev** · [Try the Android preview](docs/GETTING_STARTED.md) · [Build results](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
-The preview adds a Quick Settings tile request, adaptive native model scheduling and confirmed note changes. Try `remember city as Jaipur` and confirm. Follow up with `phir batao` within 90 seconds or use `recall city` later. Use `forget city` to review the single deletion. The temporary reference clears on pause. Save and delete prompts expire after 30 seconds. AURA sends no notes to the cloud automatically.
+> [!IMPORTANT]
+> The Android app runs on an API 35 emulator. The PixelOS product is still in development. **No flashable ROM or OTA has been verified.** Keep the stock, locked daily phone unchanged. Use a disposable emulator or a separate test device.
 
-## What runs
+## What AURA does
 
-The Material 3 panel can read time and battery through a private Binder service and JNI. The [API 35 emulator run](https://github.com/legendxdevil/AURA-OS/actions/runs/51721096496) installed a fresh debug APK and exercised both buttons. The same run packaged an unsigned release APK for the staged product. See [ROM staging](docs/ROM.md) for requirements.
+Type `time phir camera kholo`. AURA shows a two-step plan. You can read the time, discard the second step or confirm opening the camera. Saving a picture takes a separate tap on **Shutter**.
 
-Six shortcuts, Quick Settings, on-device dictation, CameraX and an assistant entry are implemented. Runtime coverage on the Redmi remains pending. Dictation requires permission and a compatible offline speech engine. There is no voice unlock. Local suggestions use an integer classifier. [Model results and private voice tests](docs/MODELS.md) cover the separate pretrained LoRA experiment and the Android speaker filter.
+The goal is to make common phone tasks work locally on the Snapdragon 732G while keeping the user in control of the microphone, camera and network. The current implementation uses a Material 3 app, Android system entry points and a native command policy. The ROM work prepares that app for inclusion as an ordinary product package.
 
-## CI order
-
-1. Compile native and Android code, run JVM tests and inspect both ABI payloads.
-2. Download the same run's APK into a clean API 35 emulator. Check launcher, time and battery.
-3. If both jobs pass, stage the release APK with the pinned product, a dependency manifest and SHA-256 checksums.
-4. Keep kernel and vendor verification separate. A successful app build cannot establish ROM bootability.
-
-## Host verification
-
-Run `sh run-tests.sh` on Linux or WSL with Python 3.9+ and g++ with C++17. The runner builds in a temporary directory. The optional Android.bp declares a static library and a host test for a future Android checkout. Soong integration has not been run.
-
-## Host policy examples (simulated inputs only)
-
-The parser handles a fixed set of Roman Hinglish and English commands. See core/policy.cpp for the exact grammar. Unknown input, negation or multiple actions fall back to clarification except for the explicit preview-only phrase. The policy returns a decision. It never controls hardware. No private data is collected.
-
-| Example | Expected with permission and owner match |
+| Try this | What happens |
 |---|---|
-| hey aura battery kitni hai | Allow while locked |
-| 5 minute ka timer lagao | Allow while locked |
-| camera kholo lekin photo mat lena | Unlock for preview |
-| 5 second baad photo lo | Unlock then confirm |
-| brightness 30% karo | Unlock |
-| light kam karo | Clarify |
+| `time aur battery` | Reads the clock and charge level together. |
+| `wifi settings kholo` | Offers to open Wi-Fi settings. You choose any changes. |
+| `remember city as Jaipur` | Shows the label and value for confirmation before saving locally. |
+| `phir batao` | Reads that entry again within 90 seconds in the same session. |
+| `याद है city` | Reads the saved value by label after reopening the app. |
+| `forget city` | Asks before deleting the entry. |
+| `play store kholo` | Offers to launch Google Play if installed and available. |
 
-State flags are mock inputs for testing. Bind them to trusted Android services before connecting any executor. Never accept identity, permission, confirmation, input mode or lock state from a model or external caller. Bind one-shot confirmation to the exact request and active user, expire it, and recheck at execution time. Voice matching only filters input. It must never unlock the phone.
+[Full command guide and limits](docs/GETTING_STARTED.md) · [Privacy and permissions](SECURITY.md)
 
-## Source inventory
+## What has been tested
 
-Run `python3 tools/preflight.py /path/to/android --device sweet` against a local synced tree. Missing entries produce null and incomplete inventories exit 2. The tool uses an assumed Xiaomi SM6150 layout and simple literal Makefile assignments. Missing files can also indicate a different layout. It does not evaluate Make, identify dirty checkouts, audit binaries or certify compatibility. Fixture tests use synthetic files.
+| Area | Evidence | Remaining validation |
+|---|---|---|
+| Android | [Debug and unsigned release builds, unit tests and API 35 emulator](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719) | Physical camera, microphone, battery and thermal tests |
+| Voice | Local ECAPA model ran on an emulator test tensor. Wake sessions last up to one minute. | Owner rejection, other speakers and replayed recordings on the external Redmi |
+| AI | [SmolLM2 LoRA training](https://github.com/legendxdevil/AURA-OS/actions/runs/51724388189) and [calibrated INT4 experiment](https://github.com/legendxdevil/AURA-OS/actions/runs/51730886648) | The debug lab only displays a label. Incorrect suggestions remain. |
+| PixelOS | [Host and packaging checks](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475721), product files and revision manifest | Full source build, signing, boot, recovery and OTA |
+| Cloud | Optional HTTPS relay tested with simulated OpenAI and Anthropic responses | Live provider testing requires a private relay and authorized API access |
 
-## Project handoff
-See [engineering status](docs/STATUS.md) for UI decisions, next steps and unverified dependencies.
-The [host workflow](.github/workflows/host-tests.yml) runs the test script on pushes, pull requests and manual dispatch.
+Voice matching can trigger an expiring notification. Android handles unlocking. Local commands need no cloud account. The project avoids root and integrity spoofing. Play Integrity compatibility remains unverified.
 
-## Project documentation
+## Find the right artifact
 
-- [Roadmap](docs/ROADMAP.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Decisions](docs/DECISIONS.md)
-- [Changelog](CHANGELOG.md)
+Open the [verified Android run](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719) with repository access and scroll to **Artifacts**. If the artifacts have expired, use the [Android preview workflow](.github/workflows/android.yml) to create a fresh build.
+
+| Artifact | Intended use |
+|---|---|
+| [AURA-preview-apks](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719/artifacts/17829095745) | Use `debug/app-debug.apk` on an emulator. The unsigned release APK is an input for the Android product build. |
+| [AURA-sweet-product-inputs](https://github.com/legendxdevil/AURA-OS/actions/runs/51734475719/artifacts/17827849433) | Product definitions, app, revision pins and checksums for a dedicated build host. Keep this ZIP out of recovery. |
+
+## Build and contribute
+
+Run the host checks from the repository root on Linux with Python 3.11 and a C++17 compiler.
+
+```sh
+sh run-tests.sh
+```
+
+| Directory | Start here |
+|---|---|
+| [android](android/README.md) | Kotlin, Compose, CameraX, AIDL, JNI and the Soong app import |
+| [core](core/policy.cpp) | C++ command parsing and policy decisions |
+| [training](training/README.md) | Datasets, training, quantization and model checks |
+| [gateway](gateway/README.md) | Optional single-user API relay |
+| [device](device/sweet.lock.json) and [tools](tools/rom_build.py) | Pinned Redmi inputs and build checks |
+| [tests](tests/emulator.py) | Host fixtures and disposable emulator scenarios |
+
+The standard GitHub runner [measured 8.32 GB RAM and 13.08 GB free space](https://github.com/legendxdevil/AURA-OS/actions/runs/51733193656). The clean Android build plan calls for 64 GB RAM and 400 GB free storage. See the [ROM build guide](docs/ROM.md) before syncing sources.
+
+[Engineering decisions](docs/DECISIONS.md) · [Model measurements](docs/MODELS.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Attribution and distribution
+
+AURA OS is an independent project maintained in [legendxdevil/AURA-OS](https://github.com/legendxdevil/AURA-OS). PixelOS, Android, Xiaomi and the upstream model projects retain their own names and terms. This repository has no project-wide license yet. Check the [dependency and distribution notes](docs/COMPONENTS.md) before sharing code, weights or binaries.
